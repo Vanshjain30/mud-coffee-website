@@ -1,0 +1,1 @@
+{"description":"Synced Mud Coffee 3D menu — Vercel + Supabase","name":"mud-coffee-3d-menu","private":true,"scripts":{"check":"node --check app.js && node --check api/menu.js && node --check api/admin.js && node --check api/auth.js && node --check api/orders.js && node --check api/upload.js","dev":"npx vercel dev"},"version":"1.0.0"}
