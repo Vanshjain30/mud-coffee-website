@@ -1,28 +1,51 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mud Coffee — 3D Menu</title><meta name="description" content="See every dish in 3D before it reaches your table.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
 <script type="module" src="https://unpkg.com/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head><body>
 <div id="demoBanner" class="demo hidden">Demo data — connect Supabase (README) to enable laptop ↔ mobile sync.</div>
-<header class="hero">
- <div class="topbar"><button id="logoBtn" class="logo" title="Mud Coffee">M</button><div class="brand"><div id="cafeName">Mud Coffee</div><small id="tagline">Slow-brewed coffee & plates, served in 3D</small></div>
- <button class="iconbtn" id="shareBtn">↗ Share</button><button class="iconbtn gold" id="cartBtn">Cart · <span id="cartCount">0</span></button></div>
- <p class="eyebrow">EST. FOR THE LOVE OF FLAVOUR</p><h1 id="heroName">Mud Coffee</h1><p class="sub"><em>See every dish before it reaches your table.</em></p>
- <div class="offer" id="offerText">Scan your table QR or pick a table at checkout</div>
- <div class="controls"><input id="search" placeholder="Search nachos, pasta, coffee…"><label class="vegtoggle"><input type="checkbox" id="vegOnly"> Veg only</label></div>
- <nav id="cats" class="cats"></nav>
-</header>
-<main id="menu"></main>
-<footer>Mud Coffee · 3D Menu · Prices include taxes where applicable</footer>
 
-<div id="sheet" class="sheet hidden"><div class="sheetcard"><button class="close" data-close>×</button><div id="sheetBody"></div></div></div>
-<div id="cartDrawer" class="sheet hidden"><div class="sheetcard"><button class="close" data-close>×</button><h2>Your order</h2><div id="cartItems"></div>
+<header class="topbar">
+  <button id="logoBtn" class="logo" aria-label="Mud Coffee">M</button>
+  <div class="brand"><div id="cafeName">Mud Coffee</div><small id="tagline">Slow-brewed coffee &amp; plates, served in 3D</small></div>
+  <button class="iconbtn" id="shareBtn">Share</button>
+  <button class="iconbtn carttop" id="cartBtn">Cart · <span id="cartCount">0</span></button>
+</header>
+
+<section class="hero">
+  <div class="hero-copy">
+    <p class="eyebrow">3D MENU · SEE IT BEFORE YOU ORDER</p>
+    <h1 id="heroName">Mud Coffee</h1>
+    <p class="sub">Real dishes, real portions — rotate in 3D, place on your table in AR.</p>
+    <div class="hero-stats"><span>★ Premium café menu</span><span>◉ 3D &amp; AR dishes</span><span>⚡ No app install</span></div>
+  </div>
+  <div class="offer" id="offerText">Scan your table QR or pick a table at checkout</div>
+</section>
+
+<div class="toolbar">
+  <div class="controls">
+    <label class="searchbox"><span>⌕</span><input id="search" type="search" placeholder="Search nachos, pasta, coffee…" autocomplete="off"></label>
+    <label class="vegtoggle"><span>Veg only</span><input type="checkbox" id="vegOnly"><i></i></label>
+  </div>
+  <nav id="cats" class="cats" aria-label="Categories"></nav>
+</div>
+
+<main id="menu"><div class="skeleton-wrap"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></main>
+<footer><strong>Mud Coffee · 3D Menu</strong><br>Prices include taxes where applicable</footer>
+
+<button id="stickyCart" class="sticky-cart hidden"><span id="stickyCartText">0 items</span><strong>View cart →</strong></button>
+
+<div id="sheet" class="sheet hidden"><div class="sheetcard"><button class="close" data-close aria-label="Close">×</button><div id="sheetBody"></div></div></div>
+<div id="cartDrawer" class="sheet hidden"><div class="sheetcard"><button class="close" data-close aria-label="Close">×</button><h2>Your order</h2><div id="cartItems"></div>
 <label>Table<select id="tableSelect"></select></label><label>Your name (optional)<input id="customerName" placeholder="Name"></label>
 <div class="totalrow"><span>Total</span><strong id="cartTotal">₹0</strong></div><button class="primary big" id="placeOrder">Place order</button><div id="orderStatus"></div></div></div>
 
-<div id="adminLogin" class="sheet hidden"><div class="sheetcard small"><button class="close" data-close>×</button><h2>Admin log in</h2><p class="muted">Owner only. Customers never see this.</p>
+<div id="adminLogin" class="sheet hidden"><div class="sheetcard small"><button class="close" data-close aria-label="Close">×</button><h2>Admin log in</h2><p class="muted">Owner only. Customers never see this.</p>
 <label>Password<input type="password" id="adminPass" autocomplete="current-password"></label><p id="loginError" class="error"></p><button class="primary big" id="loginBtn">Log in</button></div></div>
 
 <section id="admin" class="admin hidden">
@@ -31,6 +54,6 @@
  <input id="shareUrl" readonly><div class="row"><button id="copyLink" class="primary">Copy link</button><button id="copyAdminLink">Copy Admin link</button><button id="nativeShare">Share…</button></div></div>
  <nav class="admintabs" id="adminTabs"></nav><div id="adminBody"></div>
 </section>
-<div id="toast"></div>
+<div id="toast" role="status"></div>
 <script src="/data.js"></script><script src="/app.js"></script>
 </body></html>
