@@ -105,9 +105,11 @@ window.editDish=id=>{editing=state.dishes.find(d=>d.id==id);renderAdmin();window
 window.delItem=async(kind,id)=>{if(confirm('Delete this?')){await adminAction('delete',{kind,id});toast('Deleted')}};
 window.renameCat=async id=>{const c=state.categories.find(x=>x.id==id);const name=prompt('Category name',c.name);if(name)await adminAction('save',{kind:'category',data:{id,name,sort:c.sort}})};
 window.downloadQR=(id,name)=>{const img=document.querySelector(`#qr-${id} img`),canvas=document.querySelector(`#qr-${id} canvas`);const a=document.createElement('a');a.download=name.replace(/\s+/g,'-')+'-QR.png';a.href=canvas?canvas.toDataURL('image/png'):img.src;a.click()};
-async function uploadFile(input){const f=input.files[0];if(!f)return null;$('#uploadMsg').textContent=`Uploading ${f.name}…`;
- const dataBase64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(f)});
- const d=await api('/api/upload',{method:'POST',body:JSON.stringify({filename:f.name,contentType:f.type,dataBase64})});return d.url}
+async function uploadFile(input){const f=input.files[0];if(!f)return null;$('#uploadMsg').textContent=`Uploading ${f.name} (${(f.size/1048576).toFixed(1)} MB)…`;
+ const d=await api('/api/upload-url',{method:'POST',body:JSON.stringify({filename:f.name})});
+ const r=await fetch(d.uploadUrl,{method:'PUT',headers:{'Content-Type':f.type||'application/octet-stream','x-upsert':'true'},body:f});
+ if(!r.ok)throw new Error('Upload failed: '+await r.text());
+ $('#uploadMsg').textContent=`Uploaded ${f.name}`;return d.publicUrl}
 async function saveDish(e){e.preventDefault();try{const f=new FormData(e.target);const data=Object.fromEntries(f);
  data.price=Number(data.price);data.model_scale=Number(data.model_scale||1);data.veg=f.has('veg');data.published=f.has('published');data.sold_out=f.has('sold_out');if(editing?.id)data.id=editing.id;
  const p=await uploadFile($('#photoFile'));if(p)data.photo_url=p;const g=await uploadFile($('#glbFile'));if(g)data.model_url=g;const u=await uploadFile($('#usdzFile'));if(u)data.usdz_url=u;
