@@ -18,7 +18,7 @@ function renderCats(){const names=['All',...state.categories.map(c=>c.name)];$('
 function dishCard(d){const tags=String(d.tags||'').split(',').map(t=>t.trim()).filter(Boolean);
  const best=tags.some(t=>/best|must|signature|popular/i.test(t));
  const q=qtyOf(d.id);
- return `<article class="card ${d.sold_out?'soldout':''}">
+ return `<article class="card ${d.sold_out?'soldout':''}" onclick="if(!event.target.closest('button'))openDish(${d.id})">
  <div class="cardbody">
   <div>${best?'<span class="badge best">★ BESTSELLER</span> ':''}${d.model_url?'<span class="badge">3D &amp; AR</span>':''}</div>
   <h3>${esc(d.name)}</h3>
@@ -134,4 +134,5 @@ async function saveDish(e){e.preventDefault();try{const f=new FormData(e.target)
  data.price=Number(data.price);data.model_scale=Number(data.model_scale||1);data.veg=f.has('veg');data.published=f.has('published');data.sold_out=f.has('sold_out');if(editing?.id)data.id=editing.id;
  const p=await uploadFile($('#photoFile'));if(p)data.photo_url=p;const g=await uploadFile($('#glbFile'));if(g)data.model_url=g;const u=await uploadFile($('#usdzFile'));if(u)data.usdz_url=u;
  await adminAction('save',{kind:'dish',data});editing=null;toast('Dish saved — synced to laptop + mobile')}catch(err){toast(err.message)}}
+let lastTap=0;document.addEventListener('touchend',e=>{const now=Date.now();if(now-lastTap<350&&!e.target.closest('model-viewer'))e.preventDefault();lastTap=now},{passive:false});document.addEventListener('dblclick',e=>{if(!e.target.closest('model-viewer'))e.preventDefault()});document.addEventListener('gesturestart',e=>e.preventDefault());
 load();setInterval(()=>{const inAdmin=!$('#admin').classList.contains('hidden');const typing=document.activeElement&&['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName);const sheetOpen=$$('.sheet').some(x=>!x.classList.contains('hidden'));if(typing||sheetOpen)return;if(inAdmin&&adminTab!=='Orders')return;if(inAdmin)showAdmin();else load()},30000);
