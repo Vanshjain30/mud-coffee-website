@@ -112,4 +112,4 @@ async function saveDish(e){e.preventDefault();try{const f=new FormData(e.target)
  data.price=Number(data.price);data.model_scale=Number(data.model_scale||1);data.veg=f.has('veg');data.published=f.has('published');data.sold_out=f.has('sold_out');if(editing?.id)data.id=editing.id;
  const p=await uploadFile($('#photoFile'));if(p)data.photo_url=p;const g=await uploadFile($('#glbFile'));if(g)data.model_url=g;const u=await uploadFile($('#usdzFile'));if(u)data.usdz_url=u;
  await adminAction('save',{kind:'dish',data});editing=null;toast('Dish saved — synced to laptop + mobile')}catch(err){toast(err.message)}}
-load();setInterval(()=>{if(!$('#admin').classList.contains('hidden'))showAdmin();else load()},30000);
+load();setInterval(()=>{const inAdmin=!$('#admin').classList.contains('hidden');const typing=document.activeElement&&['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName);if(inAdmin&&typing)return;if(inAdmin&&adminTab!=='Orders')return;if(inAdmin)showAdmin();else load()},30000);
