@@ -141,3 +141,16 @@ longer scrolls the page; MQTT CDN fallback added.
 - Still lazy-loaded, original CSS/SVG art only, no copied logos/assets.
   Sync transport unchanged (public demo MQTT brokers; production step =
   Supabase Realtime/private MQTT before selling).
+
+## Games v5 (Ludo board/dice fix)
+- **Board orientation fixed:** Red top-left, Green top-right, Yellow
+  bottom-right, Blue bottom-left — neat 15x15 grid, white home boxes with
+  2x2 spots, large pin pawns, coloured home columns/start cells, arrows,
+  star safe cells, centre triangles. Inactive quadrant = grey spots only.
+- **Colour mapping fixed:** player name plate + dice + pawns + quadrant
+  always the same colour (e.g. Yellow chosen = bottom-right plate/dice,
+  yellow pawns in yellow home). Bots/unpicked seats take remaining colours
+  clockwise around the board; sync guests' lobby colour choice is honoured.
+- **Dice fixed:** pips always visible (starts at 1), tap rolls with face
+  animation ~0.6s and always resolves (old bug: re-render cleared the roll
+  timer, dice stuck on "ghuma raha hai"). Bot dice animate the same.

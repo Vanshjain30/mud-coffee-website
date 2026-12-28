@@ -191,3 +191,32 @@ canvas.g-draw{background:#fff;border:2px solid #e8d2ba;height:320px}
 .g-uopp.turn .g-uavatar::after{content:'';position:absolute;inset:-7px;border:3px solid #ffe066;border-top-color:transparent;border-radius:50%;animation:gspin 1.6s linear infinite}
 .g-udrawpile.pulse .g-ucard{animation:gpawn .55s ease-in-out infinite alternate;box-shadow:0 0 0 4px #ffe066,4px 4px 0 #ced4da}
 @media(max-width:420px){.g-setuptitle{font-size:23px}.g-opt{font-size:18px}.g-corner{padding:4px 6px}.g-cname{font-size:12px}.g-dicebox .g-diceface{width:36px;height:36px}.g-unobtn{width:72px;height:72px;bottom:108px}}
+
+/* ===== v5 Ludo: neat organised board (red TL, green TR, yellow BR, blue BL) ===== */
+.g-ludo{border:5px solid #1b2a4a;border-radius:14px;background:#fff}
+.g-lcell{border:.5px solid #a8adb5;background:#fff;font-size:12px;color:#555}
+.g-lcell.quad{border-color:transparent}
+.g-lcell.centre{border-color:transparent;background:#fff}
+.g-lcell.homecol,.g-lcell.startcell{border-color:#8a8f98}
+.g-lcell.star{color:#333;font-size:14px;line-height:1}
+.g-lcell.arrow{font-size:13px;font-weight:900;line-height:1}
+.g-lhomebox{width:26.667%;height:26.667%;background:#fff;border:0;border-radius:6px;box-shadow:0 0 0 1px rgba(0,0,0,.08);display:grid;grid-template-columns:1fr 1fr;place-items:center;padding:6%;z-index:2}
+.g-lspot{width:72%;aspect-ratio:1;border:3px solid;border-radius:50%}
+.g-lcentre{left:40%;top:40%;width:20%;height:20%;z-index:2;border:0;background:conic-gradient(from 45deg,#f2b705 0 25%,#1c7ed6 0 50%,#e03131 0 75%,#1e9e4a 0)}
+.g-pawn{width:6.9%;aspect-ratio:40/48;transform:translate(-50%,-88%);z-index:5}
+.g-pawn.basepawn{width:10.2%;z-index:5}
+.g-pawn.movable{animation:gpawn5 .55s ease-in-out infinite alternate;z-index:7}
+.g-pawn.movable::after{inset:-14% -20%;border:3px solid #1b2a4a;background:rgba(255,212,59,.4)}
+@keyframes gpawn5{from{transform:translate(-50%,-88%) scale(1.05)}to{transform:translate(-50%,-102%) scale(1.22)}}
+.g-corners{align-items:stretch}
+.g-corner-empty{flex:1;min-width:40px}
+.g-corner{flex:1;max-width:49%}
+.g-corners .g-corner:last-child{flex-direction:row-reverse;text-align:right}
+.g-corners .g-corner:last-child .g-cname small{text-align:right}
+.g-dicebox{flex:none;background:#fff;border:3px solid var(--pc,#221610);border-radius:13px;padding:2px}
+.g-dicebox .g-diceface{width:44px;height:44px;padding:6px;gap:1px}
+.g-diceface i.on{background:#16181d}
+.g-dicebox:not(:disabled){animation:gdicepulse .55s ease-in-out infinite alternate}
+@keyframes gdicepulse{from{transform:scale(1)}to{transform:scale(1.1)}}
+.g-dicebox.rolling{animation:gdice .1s linear infinite}
+@media(max-width:420px){.g-dicebox .g-diceface{width:38px;height:38px}.g-cname{font-size:12px}}

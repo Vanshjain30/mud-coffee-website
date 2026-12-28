@@ -66,45 +66,55 @@ function start(id){({ludo,fruit,uno,penalty,g2048,draw,tambola,tod,quiz}[id]||hu
 
 
 /* ---------- v3 premium shared visuals (original CSS/SVG art) ---------- */
-const LUDO_COLS=['red','blue','yellow','green'];
-const LUDO_HEX={red:'#e03131',blue:'#1971c2',yellow:'#f5b301',green:'#2f9e44'};
+/* Board order clockwise: red TL, green TR, yellow BR, blue BL (index = quadrant) */
+const LUDO_COLS=['red','green','yellow','blue'];
+const LUDO_HEX={red:'#e03131',green:'#1e9e4a',yellow:'#f2b705',blue:'#1c7ed6'};
 const LUDO_START=[0,13,26,39], LUDO_SAFE=[0,8,13,21,26,34,39,47];
 const LUDO_TRACK=(()=>{const t=[];const seg=(r1,c1,r2,c2)=>{const dr=Math.sign(r2-r1),dc=Math.sign(c2-c1);let r=r1,c=c1;while(true){t.push([r,c]);if(r===r2&&c===c2)break;r+=dr;c+=dc}};
  seg(6,1,6,5);seg(5,6,0,6);seg(0,7,0,8);seg(1,8,5,8);seg(6,9,6,14);seg(7,14,8,14);seg(8,13,8,9);seg(9,8,14,8);seg(14,7,14,6);seg(13,6,9,6);seg(8,5,8,0);seg(7,0,6,0);return t})();
 const LUDO_HOME=[[[7,1],[7,2],[7,3],[7,4],[7,5]],[[1,7],[2,7],[3,7],[4,7],[5,7]],[[7,13],[7,12],[7,11],[7,10],[7,9]],[[13,7],[12,7],[11,7],[10,7],[9,7]]];
-const LUDO_BASE=[[2,2],[2,11],[11,11],[11,2]]; // quadrant centres (row,col) red,blue,yellow,green
-function ludoCoord(p,v){ // v: -1 base handled separately, 0..50 track, 51..55 home column, 56 centre
+const LUDO_QUAD=[[0,0],[0,9],[9,9],[9,0]]; // quadrant origins red,green,yellow,blue
+const LUDO_SPOTS=[[[2,2],[2,4],[4,2],[4,4]],[[2,11],[2,13],[4,11],[4,13]],[[11,11],[11,13],[13,11],[13,13]],[[11,2],[11,4],[13,2],[13,4]]];
+const LUDO_ARROWS={'7,0':['\u2192',0],'0,7':['\u2193',1],'7,14':['\u2190',2],'14,7':['\u2191',3]};
+function ludoCoord(p,v){ // p=quadrant/colour index, v: 0..50 track, 51..55 home column, 56 centre
  if(v>=56)return[7,7];if(v>=51)return LUDO_HOME[p][v-51];return LUDO_TRACK[(v+LUDO_START[p])%52]}
-function pawnSvg(color){return `<svg viewBox="0 0 40 48" aria-hidden="true"><path d="M20 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z" fill="${LUDO_HEX[color]}" stroke="#fff" stroke-width="2.5"/><path d="M11 40c1-9 4-14 9-14s8 5 9 14z" fill="${LUDO_HEX[color]}" stroke="#fff" stroke-width="2.5"/><ellipse cx="20" cy="42" rx="11" ry="4" fill="${LUDO_HEX[color]}" stroke="#fff" stroke-width="2.5"/><circle cx="16.5" cy="9" r="3" fill="rgba(255,255,255,.75)"/></svg>`}
-function diceFace(n){const pips={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]}[n]||[];
- return `<span class="g-diceface" aria-label="dice ${n||''}">${Array.from({length:9},(_,i)=>`<i class="${pips.includes(i)?'on':''}"></i>`).join('')}</span>`}
-function ludoBoard(pos,turn,movable,colors){ // movable: Set of "p-t"; colors[p]=quadrant index 0red 1blue 2yellow 3green
+function pawnSvg(color){const h=LUDO_HEX[color];return `<svg viewBox="0 0 40 48" aria-hidden="true"><ellipse cx="20" cy="43" rx="12" ry="4.2" fill="${h}" stroke="#fff" stroke-width="2"/><path d="M20 45C20 45 6.5 31 6.5 17.5a13.5 13.5 0 1 1 27 0C33.5 31 20 45 20 45z" fill="#fff" stroke="rgba(20,20,30,.35)" stroke-width="1.4"/><circle cx="20" cy="17.5" r="8.6" fill="${h}" stroke="#fff" stroke-width="2"/><circle cx="16.8" cy="13.8" r="2.6" fill="rgba(255,255,255,.8)"/></svg>`}
+function diceFace(n){n=Math.min(6,Math.max(1,Math.round(+n)||1));
+ const pips={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]}[n];
+ return `<span class="g-diceface" data-dice-value="${n}" role="img" aria-label="dice ${n}">${Array.from({length:9},(_,i)=>`<i class="${pips.includes(i)?'on':''}"></i>`).join('')}</span>`}
+function ludoBoard(pos,turn,movable,colors){ // colors[player]=quadrant index; only active quadrants get coloured spots/pawns
  colors=colors||pos.map((_,i)=>i);
+ const active=new Set(colors);
  let cells='';
  for(let r=0;r<15;r++)for(let c=0;c<15;c++){
-  let cls='g-lcell',style='';
-  const quad=(r<6&&c<6)?'red':(r<6&&c>8)?'blue':(r>8&&c>8)?'yellow':(r>8&&c<6)?'green':null;
-  if(quad){cls+=' quad';style=`background:${LUDO_HEX[quad]}`}
+  let cls='g-lcell',style='',inner='';
+  const quad=(r<6&&c<6)?0:(r<6&&c>8)?1:(r>8&&c>8)?2:(r>8&&c<6)?3:null;
+  if(quad!=null){cls+=' quad';style=`background:${LUDO_HEX[LUDO_COLS[quad]]}`}
   else if(r>=6&&r<=8&&c>=6&&c<=8){cls+=' centre'}
   else{
+   for(let p=0;p<4;p++){
+    if(LUDO_HOME[p].some(([hr,hc])=>hr===r&&hc===c)){style=`background:${LUDO_HEX[LUDO_COLS[p]]}`;cls+=' homecol'}
+    const sc=LUDO_TRACK[LUDO_START[p]];
+    if(sc[0]===r&&sc[1]===c){style=`background:${LUDO_HEX[LUDO_COLS[p]]}`;cls+=' startcell'}}
    const ti=LUDO_TRACK.findIndex(([tr,tc])=>tr===r&&tc===c);
-   for(let p=0;p<4;p++){if(LUDO_HOME[p].some(([hr,hc])=>hr===r&&hc===c)){style=`background:${LUDO_HEX[LUDO_COLS[p]]}`;cls+=' homecol'}
-    if(LUDO_TRACK[LUDO_START[p]][0]===r&&LUDO_TRACK[LUDO_START[p]][1]===c){style=`background:${LUDO_HEX[LUDO_COLS[p]]}`;cls+=' startcell'}}
-   if(ti>=0&&LUDO_SAFE.includes(ti))cls+=' star';
+   if(ti>=0&&LUDO_SAFE.includes(ti)&&!cls.includes('startcell')){cls+=' star';inner='\u2606'}
+   const ar=LUDO_ARROWS[r+','+c];
+   if(ar){cls+=' arrow';inner=`<span style="color:${LUDO_HEX[LUDO_COLS[ar[1]]]}">${ar[0]}</span>`}
   }
-  cells+=`<div class="${cls}" style="${style}">${cls.includes('star')?'★':''}</div>`;
+  cells+=`<div class="${cls}" data-r="${r}" data-c="${c}" style="${style}">${inner}</div>`;
  }
- const boxes=LUDO_COLS.map((col,p)=>{const[br,bc]=LUDO_BASE[p];
-  return `<div class="g-lhomebox" style="left:${(bc-1.7)/15*100}%;top:${(br-1.7)/15*100}%;border-color:${LUDO_HEX[col]}">${[0,1,2,3].map(i=>`<span class="g-lspot" style="border-color:${LUDO_HEX[col]}"></span>`).join('')}</div>`}).join('');
- // count pawns per coordinate for slight offsets
+ const boxes=LUDO_COLS.map((col,p)=>{const[qr,qc]=LUDO_QUAD[p];const on=active.has(p);
+  return `<div class="g-lhomebox ${on?'':'inactive'}" data-quad="${col}" style="left:${(qc+1)/15*100}%;top:${(qr+1)/15*100}%">${[0,1,2,3].map(()=>`<span class="g-lspot" style="${on?`border-color:${LUDO_HEX[col]};background:${LUDO_HEX[col]}22`:'border-color:#c9ced6;background:#eef0f3'}"></span>`).join('')}</div>`}).join('');
  const seen={};let pawns='';
  pos.forEach((pp,p)=>{if(p>3)return;pp.forEach((v,t)=>{
-  let x,y;
-  const ci=colors[p];
-  if(v<0){const[br,bc]=LUDO_BASE[ci];const off=[[-1,-1],[-1,1],[1,-1],[1,1]][t%4];x=(bc+off[1]*0.85+0.5)/15*100;y=(br+off[0]*0.85+0.5)/15*100}
-  else{const[r,c]=v>=56?[7+[-.55,-.55,.55,.55][t%4],7+[-.55,.55,-.55,.55][t%4]]:ludoCoord(ci,v);const key=r+','+c;const n=seen[key]=(seen[key]||0)+1;const off=(n-1)*1.6;x=(c+0.5)/15*100+off-0.8;y=(r+0.5)/15*100}
+  let x,y;const ci=colors[p];
+  if(v<0){const[sr,sc]=LUDO_SPOTS[ci][t%4];x=sc/15*100;y=sr/15*100}
+  else{const[r,c]=v>=56?[7+[-.5,-.5,.5,.5][t%4],7+[-.5,.5,-.5,.5][t%4]]:ludoCoord(ci,v);
+   const key=r+','+c;const n=seen[key]=(seen[key]||0)+1;
+   const off=[[-1.4,-1.4],[1.4,-1.4],[-1.4,1.4],[1.4,1.4],[0,-1.8],[0,1.8]][Math.min(n-1,5)];
+   x=(c+0.5)/15*100+(n>1?off[0]:0);y=(r+0.5)/15*100+(n>1?off[1]:0)}
   const mv=movable&&movable.has(p+'-'+t);
-  pawns+=`<button class="g-pawn ${mv?'movable':''}" data-p="${p}" data-t="${t}" style="left:${x}%;top:${y}%" aria-label="${LUDO_COLS[ci]} pawn ${t+1}${v<0?' in base':''}">${pawnSvg(LUDO_COLS[ci])}</button>`;
+  pawns+=`<button class="g-pawn ${v<0?'basepawn':''} ${mv?'movable':''}" data-p="${p}" data-t="${t}" data-color="${LUDO_COLS[ci]}" style="left:${x}%;top:${y}%" aria-label="${LUDO_COLS[ci]} pawn ${t+1}${v<0?' in base':''}">${pawnSvg(LUDO_COLS[ci])}</button>`;
  })});
  return `<div class="g-ludo"><div class="g-lgrid">${cells}</div>${boxes}<div class="g-lcentre"></div>${pawns}</div>`;
 }
@@ -199,11 +209,9 @@ function ludo(){
  }
  function play(){
   // bot colours: opposite first (2P = saamne wala), then baaki
-  const rest=[0,1,2,3].filter(c=>c!==myColor).sort((a,b)=>
-    Math.abs(((a-myColor+4)%4)-2)-Math.abs(((b-myColor+4)%4)-2));
-  const colors=[myColor,...rest.slice(0,count-1)];
+  const colors=Array.from({length:count},(_,i)=>(myColor+i)%4); // bots: next colours clockwise around board
   const ps=colors.map((c,i)=>i===0?'You':'Bot '+i);
-  let pos=ps.map(()=>[-1,-1,-1,-1]),turn=0,dice=0,lastRoll=ps.map(()=>0),
+  let pos=ps.map(()=>[-1,-1,-1,-1]),turn=0,dice=0,lastRoll=ps.map(()=>1),
       msg='Tumhari turn — dice tap karo 🎲',rolling=false,moving=false,
       sixStreak=0,ranks=[],hint=false;
   const abs=(p,v)=>(v+LUDO_START[colors[p]])%52;
@@ -211,7 +219,7 @@ function ludo(){
   function movable(p){return pos[p].map((v,t)=>({v,t})).filter(({v})=>v<56&&(v>=0||dice===6)&&v+dice<=56)}
   function corner(i){
    const isTurn=turn===i&&!ranks.includes(i);
-   return `<div class="g-corner ${isTurn?'turn':''}" style="--pc:${LUDO_HEX[LUDO_COLS[colors[i]]]}">
+   return `<div class="g-corner ${isTurn?'turn':''}" data-player="${i}" data-color="${LUDO_COLS[colors[i]]}" style="--pc:${LUDO_HEX[LUDO_COLS[colors[i]]]};border-color:${isTurn?LUDO_HEX[LUDO_COLS[colors[i]]]:'#e8d2ba'}">
     <span class="g-cpin">${pawnSvg(LUDO_COLS[colors[i]])}</span>
     <span class="g-cname">${esc(ps[i])}${ranks.includes(i)?' 🏅#'+(ranks.indexOf(i)+1):''}<small>home ${pos[i].filter(v=>v>=56).length}/4</small></span>
     <button class="g-dicebox ${rolling&&isTurn?'rolling':''}" data-dice="${i}" ${i===0&&isTurn&&!dice&&!rolling&&!moving?'':'disabled'} aria-label="${esc(ps[i])} dice">${diceFace(isTurn&&dice?dice:lastRoll[i])}</button>
@@ -219,15 +227,13 @@ function ludo(){
   }
   function render(){
    const mv=dice&&!moving?new Set(movable(turn).map(({t})=>turn+'-'+t)):new Set();
-   const top=ps.map((_,i)=>i).filter(i=>colors[i]===1||colors[i]===2);
-   const bottom=ps.map((_,i)=>i).filter(i=>colors[i]===0||colors[i]===3);
-   const order=a=>a.sort((x,y)=>colors[x]-colors[y]);
+   const at=q=>{const i=colors.indexOf(q);return i>=0?corner(i):'<span class="g-corner-empty"></span>'};
    shell('🎲 Ludo',count+' players · You are '+LUDO_COLS[myColor],`
-   <div class="g-corners">${order(top).map(corner).join('')||'<span></span>'}</div>
+   <div class="g-corners">${at(0)}${at(1)}</div>
    <div class="g-ludowrap">${ludoBoard(pos,turn,mv,colors)}
     ${hint?'<div class="g-tokenhint">👆 Select your token to move</div>':''}</div>
-   <div class="g-corners">${order(bottom).map(corner).join('')}</div>
-   <p class="g-msg" style="text-align:center">${esc(msg)}</p>
+   <div class="g-corners">${at(3)}${at(2)}</div>
+   <p class="g-msg" id="lMsg" style="text-align:center">${esc(msg)}</p>
    <p class="g-note" style="text-align:center">6 = pawn bahar + ek aur turn · capture/finish pe bhi extra turn · ★ safe · lagatar teen 6 = turn gaya</p>
    <div id="gEnd"></div>`);
    const db=$('[data-dice="0"]');if(db&&!db.disabled)db.onclick=roll;
@@ -235,10 +241,15 @@ function ludo(){
   }
   function roll(){
    if(rolling||moving||dice)return;rolling=true;hint=false;msg=ps[turn]+' dice ghuma raha hai…';
+   render(); // once: shows rolling state; ticks below only touch the dice face (no re-render)
+   const box=$('[data-dice="'+turn+'"]');
    let ticks=0;
-   const iv=every(()=>{dice=1+rnd(6);render();
-    if(++ticks>=7){clearInterval(iv);rolling=false;dice=1+rnd(6);lastRoll[turn]=dice;afterRoll()}},85);
-   render();
+   const iv=setInterval(()=>{
+    if(!box||!document.contains(box)){clearInterval(iv);rolling=false;dice=0;return} // left game
+    dice=1+rnd(6);box.innerHTML=diceFace(dice);box.classList.add('rolling');
+    if(++ticks>=7){clearInterval(iv);rolling=false;dice=1+rnd(6);lastRoll[turn]=dice;
+     box.innerHTML=diceFace(dice);box.classList.remove('rolling');afterRoll()}
+   },90);
   }
   function afterRoll(){
    if(dice===6){sixStreak++;

@@ -287,11 +287,10 @@ function beginGame(id){
    if(picked!=null&&!used.has(picked)){used.add(picked);return picked}
    return null});
   colors.forEach((c,i)=>{if(c!=null)return;
-   const rest=[0,1,2,3].filter(x=>!used.has(x))
-    .sort((a,b)=>Math.abs(((a-setupCfg.color+4)%4)-2)-Math.abs(((b-setupCfg.color+4)%4)-2));
+   const rest=[1,2,3,0].map(k=>(setupCfg.color+k)%4).filter(x=>!used.has(x)); // clockwise board order
    colors[i]=rest[0];used.add(rest[0])});
   g.colors=colors;g.pos=playEnts.map(()=>[-1,-1,-1,-1]);g.turn=0;g.dice=0;
-  g.lastRoll=playEnts.map(()=>0);g.sixStreak=0;g.ranks=[];g.rolling=false;g.moving=false;
+  g.lastRoll=playEnts.map(()=>1);g.sixStreak=0;g.ranks=[];g.rolling=false;g.moving=false;
   g.msg=g.names[0]+' to roll — dice tap karo 🎲';
  }
  if(id==='uno'){const cols=['red','yellow','green','blue'];g.deck=[];
@@ -329,8 +328,7 @@ function ludoRoll(){
  const iv=setInterval(()=>{if(!HS||HS.g!==g){clearInterval(iv);return}
   g.dice=1+rnd(6);broadcast();
   if(++ticks>=7){clearInterval(iv);g.rolling=false;g.dice=1+rnd(6);
-   g.lastRoll[g.turn]=g.dice;ludoAfterRoll()}},90);
- botTimers.push(iv);
+   g.lastRoll[g.turn]=g.dice;broadcast();ludoAfterRoll()}},90);
 }
 function ludoAfterRoll(){
  const g=HS.g,ei=g.turn;
@@ -590,19 +588,17 @@ function renderGame(){
    ?new Set(g.pos[ei].map((v,t)=>({v,t})).filter(({v})=>v<56&&(v>=0||g.dice===6)&&v+g.dice<=56).map(({t})=>ei+'-'+t))
    :new Set();
   const corner=i=>{const isTurn=g.turn===i&&!g.ranks.includes(i);
-   return `<div class="g-corner ${isTurn?'turn':''}" style="--pc:${VIZ.LUDO_HEX[VIZ.LUDO_COLS[g.colors[i]]]}">
+   return `<div class="g-corner ${isTurn?'turn':''}" data-player="${i}" data-color="${VIZ.LUDO_COLS[g.colors[i]]}" style="--pc:${VIZ.LUDO_HEX[VIZ.LUDO_COLS[g.colors[i]]]};border-color:${isTurn?VIZ.LUDO_HEX[VIZ.LUDO_COLS[g.colors[i]]]:'#e8d2ba'}">
     <span class="g-cpin">${VIZ.pawnSvg(VIZ.LUDO_COLS[g.colors[i]])}</span>
     <span class="g-cname">${esc(g.names[i])}${i===ei?' (you)':''}${g.ranks.includes(i)?' 🏅#'+(g.ranks.indexOf(i)+1):''}<small>home ${g.pos[i].filter(v=>v>=56).length}/4</small></span>
     <button class="g-dicebox ${g.rolling&&isTurn?'rolling':''}" data-sdice="${i}"
      ${i===ei&&isTurn&&!g.dice&&!g.rolling&&!g.moving&&!g.winner?'':'disabled'} aria-label="${esc(g.names[i])} dice">${VIZ.diceFace(isTurn&&g.dice?g.dice:(g.lastRoll||[])[i])}</button>
    </div>`};
-  const idx=g.names.map((_,i)=>i);
-  const top=idx.filter(i=>g.colors[i]===1||g.colors[i]===2).sort((a,b)=>g.colors[a]-g.colors[b]);
-  const bottom=idx.filter(i=>g.colors[i]===0||g.colors[i]===3).sort((a,b)=>g.colors[a]-g.colors[b]);
-  body=`<div class="g-corners">${top.map(corner).join('')||'<span></span>'}</div>
+  const at=q=>{const i=g.colors.indexOf(q);return i>=0?corner(i):'<span class="g-corner-empty"></span>'};
+  body=`<div class="g-corners">${at(0)}${at(1)}</div>
   <div class="g-ludowrap">${VIZ.ludoBoard(g.pos,g.turn,movable,g.colors)}
    ${movable.size?'<div class="g-tokenhint">👆 Select your token to move</div>':''}</div>
-  <div class="g-corners">${bottom.map(corner).join('')}</div>
+  <div class="g-corners">${at(3)}${at(2)}</div>
   <p class="g-msg" style="text-align:center">${esc(g.msg||'')}</p>
   <p class="g-note" style="text-align:center">6 = pawn bahar + extra turn · capture/finish pe extra · ★ safe · teen lagatar 6 = turn gaya</p>`
   +winnerHtml(g);
