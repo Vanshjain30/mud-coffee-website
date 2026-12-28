@@ -13,7 +13,7 @@ let me={id:localStorage.getItem('mudPlayerId')||'',name:localStorage.getItem('mu
 if(!me.id){me.id='p'+Math.random().toString(36).slice(2,10);localStorage.setItem('mudPlayerId',me.id)}
 let client=null,brokerIdx=0,connected=false,connecting=false;
 let room='',isHost=false,joined=false,hostOnline=true,state=null,HS=null,priv={},lastSeq=-1;
-let botTimers=[],leftGame=false,penAim={x:82,y:18},seenActions=new Set(),fruitLocal=null,drawRoundKey='',statusMsg='',subscribedRoom='',connectCbs=[],willRoom='';
+let botTimers=[],leftGame=false,lastFlyId='',flyStartedAt=0,penAim={x:82,y:18},seenActions=new Set(),fruitLocal=null,drawRoundKey='',statusMsg='',subscribedRoom='',connectCbs=[],willRoom='';
 function stopBots(){botTimers.forEach(clearTimeout);botTimers=[]}
 function botLater(fn,ms){botTimers.push(setTimeout(fn,ms))}
 function stopFruit(){if(fruitLocal){if(fruitLocal.tick)clearInterval(fruitLocal.tick);if(fruitLocal.raf)cancelAnimationFrame(fruitLocal.raf);fruitLocal=null}}
@@ -183,7 +183,7 @@ function renderHub(){
    <button class="g-btn" id="gLeave">Leave</button></div>
    <p class="g-note" id="gSyncStatus">${esc(statusMsg)}</p>
    ${state?`<p class="g-msg">${esc(state.msg||'')}</p>${playersHtml}
-    ${joined?`<button class="g-btn" id="gRename">Naam/table update</button>
+    ${joined?`<button class="g-btn" id="gRename">Name/table update</button>
     <div class="g-row" style="align-items:center"><span class="g-note"><b>Ludo colour:</b></span>
      ${VIZ.LUDO_COLS.map((c,i)=>{const mine=(state.players.find(p=>p.id===me.id)||{}).color===i;
        const taken=state.players.some(p=>p.id!==me.id&&p.color===i);
@@ -299,12 +299,12 @@ function beginGame(id){
   shuffle(g.deck);
   g.hands=playEnts.map(()=>Array.from({length:7},()=>g.deck.pop()));
   g.top=g.deck.pop();while(g.top.c==='wild'){g.deck.unshift(g.top);g.top=g.deck.pop()}
-  g.turn=0;g.dir=1;g.drew=null;g.unoPending=-1;g.msg=g.names[0]+' to play'}
+  g.turn=0;g.dir=1;g.drew=null;g.unoPending=-1;g.thinking=-1;g.fly=null;g.animating=false;g.botScheduled=false;g.msg=g.names[0]+' to play'}
  if(id==='draw'){g.drawer=0;g.round=0;const w=pick(WORDS);g.word=w[0];g.cat=w[1];g.blanks=w[0].replace(/[a-z]/gi,'_ ');g.endsAt=Date.now()+60000;g.strokes=[];g.chat=[];g.msg='🤖 AI gave the word · '+entLabel(HS,0)+' is drawing'}
  if(id==='tambola'){g.called=[];g.marked=ents.map(()=>[]);g.tickets=ents.map(()=>{const rows=[Array(9).fill(0),Array(9).fill(0),Array(9).fill(0)];
    for(let r=0;r<3;r++)shuffle([0,1,2,3,4,5,6,7,8]).slice(0,5).forEach(c=>{let n;do{n=c===8?80+rnd(11):c*10+1+rnd(10)}while(rows.flat().includes(n));rows[r][c]=n});return rows});
   g.msg='The host will call the numbers'}
- if(id==='tod'){g.turn=0;g.prompt='';g.msg=entLabel(HS,0)+' — Truth ya Dare?'}
+ if(id==='tod'){g.turn=0;g.prompt='';g.msg=entLabel(HS,0)+' — Truth or Dare?'}
  if(id==='penalty'){g.turn=0;g.shots=0;g.goals=0;g.last=null;g.msg=entLabel(HS,0)+' shooting — aim and SHOOT'}
  if(id==='fruit'){g.scores={};g.finished={};g.startsAt=Date.now()+3000;g.msg='Starting in 3 seconds!'}
  if(id==='quiz'){const qs=shuffle([...QUIZ]).slice(0,10);g.qs=qs.map(q=>({q:q[0],opts:q[1]}));g.answers=qs.map(q=>q[2]);g.qi=0;g.turn=0;g.msg=entLabel(HS,0)+' to answer'}
@@ -318,8 +318,9 @@ function scheduleBots(){
  const g=HS.g;
  if(HS.game==='ludo'&&g.isBot[g.turn]&&!g.rolling&&!g.moving&&!g.ranks.includes(g.turn))
   botLater(()=>{if(HS&&HS.g===g&&!g.winner&&g.isBot[g.turn])ludoRoll()},950);
- if(HS.game==='uno'&&g.isBot[g.turn]&&g.unoPending<0)
-  botLater(()=>{if(HS&&HS.g===g&&!g.winner&&g.isBot[g.turn])unoBotTurn()},1100);
+ if(HS.game==='uno'&&g.isBot[g.turn]&&g.unoPending<0&&!g.animating&&!g.botScheduled){
+  g.botScheduled=true;g.thinking=g.turn;g.msg=g.names[g.turn]+' is thinking…';broadcast();
+  botLater(()=>{g.botScheduled=false;if(HS&&HS.g===g&&!g.winner&&g.isBot[g.turn]&&!g.animating)unoBotTurn()},VIZ.botThinkMs())}
 }
 function ludoRoll(){
  const g=HS.g;if(!g||g.rolling||g.moving||g.dice||g.winner)return;
@@ -405,13 +406,21 @@ function unoDrawCards(g,p,n){for(let i=0;i<n;i++){
  g.hands[p].push(g.deck.pop())}}
 function unoAdvance(steps){
  const g=HS.g;if(!g||g.winner)return;
- g.turn=(g.turn+g.dir*steps+g.hands.length*2)%g.hands.length;g.drew=null;
+ g.turn=(g.turn+g.dir*steps+g.hands.length*2)%g.hands.length;g.drew=null;g.thinking=-1;g.botScheduled=false;
  g.msg=g.names[g.turn]+' to play';broadcast();scheduleBots();
 }
-function unoPlay(ei,i,color){
+function unoPlay(ei,i,color,skipFly){
  const g=HS.g;if(!g||g.winner||ei!==g.turn)return;
  if(g.drew&&g.drew.ei===ei&&g.drew.index!==i)return;
  const card=g.hands[ei][i];if(!card||!unoCan(g,card))return;
+ if(!skipFly){
+  if(g.animating)return;
+  g.animating=true;g.thinking=-1;g.botScheduled=false;
+  g.fly={id:Date.now()+'-'+Math.random().toString(36).slice(2,7),ei,index:i,card:{c:card.c,v:card.v}};
+  g.msg=g.names[ei]+' plays '+card.v+'…';broadcast();
+  botLater(()=>{if(HS&&HS.g===g){g.fly=null;g.animating=false;unoPlay(ei,i,color,true)}},720);
+  return}
+ g.fly=null;g.animating=false;
  g.hands[ei].splice(i,1);g.drew=null;
  if(card.c==='wild'){card.c=UCOLS.includes(color)?color:'red';
   g.msg=g.names[ei]+' Wild! Colour is '+card.c}
@@ -448,7 +457,7 @@ function unoDrawTurn(ei){
  unoDrawCards(g,ei,1);const di=g.hands[ei].length-1;
  if(unoCan(g,g.hands[ei][di])){
   if(g.isBot[ei]){g.msg=g.names[ei]+' picked a card and played it';broadcast();
-   botLater(()=>unoBotPlay(di),700)}
+   botLater(()=>unoBotPlay(di),420)}
   else{g.drew={ei,index:di};
    g.msg='The picked card can be played — play it or Pass';broadcast()}}
  else{g.msg=g.names[ei]+' picked a card, it did not work';broadcast();
@@ -469,7 +478,7 @@ function unoBotTurn(){
  idxs.sort((a,b)=>score(hand[b])-score(hand[a]));
  unoBotPlay(Math.random()<.12?pick(idxs):idxs[0]);
 }
-function endGame(){stopFruit();stopBots();if(isHost&&HS){HS.game=null;HS.g=null;HS.msg='Lobby — host agla game chune';broadcast()}else{leftGame=true;renderHub()}}
+function endGame(){stopFruit();stopBots();if(isHost&&HS){HS.game=null;HS.g=null;HS.msg='Lobby — the host will choose the next game';broadcast()}else{leftGame=true;renderHub()}}
 function award(g,label){
  if(g.awarded)return;g.awarded=true;g.winner=label;
  if(HS.mode==='table'){HS.leader[label]=(HS.leader[label]||0)+100;
@@ -481,7 +490,7 @@ function gameAction(a,p){
  if(ei<0)return;
  const label=ents[ei].label;
  if(g.winner&&a.type!=='endGame')return;
- if(a.type==='endGame'){if(p.id===HS.hostId){HS.game=null;HS.g=null;HS.msg='Lobby — host agla game chune';broadcast()}return}
+ if(a.type==='endGame'){if(p.id===HS.hostId){HS.game=null;HS.g=null;HS.msg='Lobby — the host will choose the next game';broadcast()}return}
  if(HS.game==='ludo'){
   if(ei!==g.turn||g.winner||g.isBot[ei])return;
   if(a.type==='roll')ludoRoll();
@@ -492,7 +501,7 @@ function gameAction(a,p){
   if(a.type==='unoCall'&&g.unoPending===ei){g.unoPending=-1;
    g.msg='🔥 '+g.names[ei]+' says UNO!';broadcast();
    const steps=g.pendingSteps||1;botLater(()=>unoAdvance(steps),700);return}
-  if(ei!==g.turn||g.isBot[ei]||g.unoPending>=0)return;
+  if(ei!==g.turn||g.isBot[ei]||g.unoPending>=0||g.animating)return;
   if(a.type==='draw')unoDrawTurn(ei);
   if(a.type==='pass'&&g.drew&&g.drew.ei===ei){g.msg=g.names[ei]+' passed';unoAdvance(1)}
   if(a.type==='play'&&Number.isInteger(a.index))unoPlay(ei,a.index,a.color);
@@ -529,7 +538,7 @@ function gameAction(a,p){
  if(HS.game==='tod'){
   if(ei!==g.turn)return;
   if(a.type==='todPick'&&!g.prompt){g.prompt=a.kind==='dare'?'🔥 '+pick(DARES):'🤔 '+pick(TRUTHS);broadcast()}
-  if(a.type==='todDone'&&g.prompt){g.prompt='';g.turn=(g.turn+1)%ents.length;g.msg=entLabel(HS,g.turn)+' — Truth ya Dare?';broadcast()}
+  if(a.type==='todDone'&&g.prompt){g.prompt='';g.turn=(g.turn+1)%ents.length;g.msg=entLabel(HS,g.turn)+' — Truth or Dare?';broadcast()}
  }
  if(HS.game==='penalty'){
   if(ei!==g.turn||a.type!=='kick'||g.winner)return;
@@ -611,8 +620,9 @@ function renderGame(){
   const drewMine=g.drew&&g.drew.ei===ei;
   body=VIZ.unoTable({ps:g.names,counts:g.names.map((_,i)=>g.handCounts?g.handCounts[i]:0),
    turn:g.turn,dir:g.dir,top:g.top,prev:g.prevTop||null,hand,
-   playable:hand.map((c,i)=>ei===g.turn&&can(c)&&!g.winner&&(!drewMine||i===g.drew.index)),
-   my:ei,msg:g.msg||'',canDraw:ei===g.turn&&!g.winner&&!drewMine&&g.unoPending<0,
+   playable:hand.map((c,i)=>ei===g.turn&&can(c)&&!g.winner&&!g.animating&&(!drewMine||i===g.drew.index)),
+   my:ei,msg:g.msg||'',thinking:g.thinking,hideHandIndex:g.fly&&g.fly.ei===ei?g.fly.index:-1,
+   canDraw:ei===g.turn&&!g.winner&&!drewMine&&g.unoPending<0&&!g.animating,
    spectate:ei<0,
    extraHtml:g.unoPending===ei?'<button class="g-unobtn" id="sUno">UNO!</button>':''})
   +(drewMine?`<div class="g-row" style="justify-content:center">
@@ -620,6 +630,13 @@ function renderGame(){
      <button class="g-btn dark" id="sPass">Pass ➜</button></div>`:'')
   +`<div id="sWild"></div>`+winnerHtml(g);
   shellSync(TITLES[game],body);
+  if(g.fly){const table=$('.g-utable');
+   const from=g.fly.ei===ei?$('.g-uhandwrap'):$('[data-player="'+g.fly.ei+'"]');
+   if(table&&from&&!table.querySelector('.g-ufly')){
+    const now=Date.now();
+    if(lastFlyId!==g.fly.id){lastFlyId=g.fly.id;flyStartedAt=now}
+    const elapsed=now-flyStartedAt;
+    if(elapsed<620)VIZ.unoFly(table,from,g.fly.card,g.fly.ei!==ei,null,Math.max(180,700-elapsed))}}
   const dr=$('#uDrawPile');if(dr)dr.onclick=()=>sendAction({type:'draw'});
   const pa=$('#sPass');if(pa)pa.onclick=()=>sendAction({type:'pass'});
   const ub=$('#sUno');if(ub)ub.onclick=()=>sendAction({type:'unoCall'});

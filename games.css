@@ -279,3 +279,34 @@ canvas.g-draw{background:#fff;border:2px solid #e8d2ba;height:320px}
 .g-ucard.g-uhand .g-uoval b{font-size:29px}
 .g-ucard.g-uhand .g-ucorner{font-size:15px;font-weight:900}
 @media(max-width:420px){.g-udiscard{width:80px;height:116px}.g-udiscard .g-ucard.big{width:80px;height:116px}.g-ustack{width:64px;height:92px}.g-ustack .g-ucard.back{width:64px;height:92px}.g-ucard.g-uhand{width:56px;height:82px;margin-left:-17px}.g-ucentre{gap:16px}}
+
+/* ===== v7: pawn base exactly on the dot + Uno bot thinking / card flight ===== */
+/* White home box: cells 0.7..5.3 of the quadrant (30.667% of board), no padding,
+   so grid column/row centres are at 25%/75% = spot centres 1.85 & 4.15 cells. */
+.g-lhomebox{width:30.667%;height:30.667%;padding:0;border-radius:10px}
+.g-lspot{width:46%;border-width:3px}
+/* Pawn anchor: left/top = spot/cell centre. SVG base ellipse centre is at
+   (50%, 43/48 = 89.583%) of the pawn box, so translate(-50%,-89.583%) puts
+   the base ellipse centre EXACTLY on the dot; the pin body stands above it. */
+.g-pawn{width:6.8%;transform:translate(-50%,-89.583%);transform-origin:50% 89.583%}
+.g-pawn.basepawn{width:8.6%;transform:translate(-50%,-89.583%)}
+.g-pawn.crowded{width:5.4%}
+.g-pawn.crowded[data-crowd="2"]{width:5.9%}
+.g-pawn.movable{animation:gpawn7 .55s ease-in-out infinite alternate}
+@keyframes gpawn7{from{transform:translate(-50%,-89.583%) scale(1.04)}to{transform:translate(-50%,-89.583%) scale(1.2)}}
+/* Pulse ring centred on the base dot, not around the whole pawn */
+.g-pawn.movable::after{inset:auto;left:50%;top:89.583%;width:150%;aspect-ratio:1.7;transform:translate(-50%,-50%);border:3.5px solid #16233f;border-radius:50%;background:rgba(255,212,59,.4);box-shadow:0 0 0 3px rgba(255,255,255,.8);z-index:-1}
+/* Uno: bot thinking dots on the avatar */
+.g-uthink{display:flex;gap:4px;justify-content:center;margin-top:5px}
+.g-uthink i{width:8px;height:8px;border-radius:50%;background:#ffe066;box-shadow:0 1px 4px rgba(0,0,0,.5);animation:gthink 1s ease-in-out infinite}
+.g-uthink i:nth-child(2){animation-delay:.18s}.g-uthink i:nth-child(3){animation-delay:.36s}
+@keyframes gthink{0%,100%{transform:translateY(0);opacity:.45}50%{transform:translateY(-5px);opacity:1}}
+.g-uopp.thinking .g-uavatar{animation:gthinkpulse .8s ease-in-out infinite alternate}
+@keyframes gthinkpulse{from{box-shadow:0 0 0 3px #ffe066,0 4px 10px rgba(0,0,0,.3)}to{box-shadow:0 0 0 6px rgba(255,224,102,.55),0 4px 14px rgba(0,0,0,.35)}}
+/* Uno: flying card (bot back flips to face, lands on the discard) */
+.g-ufly{position:absolute;left:0;top:0;width:64px;height:92px;z-index:20;pointer-events:none;transform-style:preserve-3d;will-change:transform;filter:drop-shadow(0 14px 18px rgba(0,0,0,.45))}
+.g-ufly-back,.g-ufly-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.g-ufly-face{transform:rotateY(180deg)}
+.g-ufly .g-ucard{width:100%;height:100%;border:3.5px solid #fff;border-radius:11px;cursor:default}
+.g-ufly .g-uoval b{font-size:30px}
+.g-ufly .g-uoval.long b{font-size:20px}

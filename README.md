@@ -172,3 +172,18 @@ longer scrolls the page; MQTT CDN fallback added.
 - **All English:** every user-visible games string (hub, solo, friends,
   table, lobby, all games, messages, buttons, Truth/Dare and Quiz
   content) converted from Hinglish to clean English.
+
+## Games v7 (pawn on the dot, Uno bot thinking + card flight)
+- **Ludo pawns on the dot:** pawn anchoring fixed — the pawn's base ellipse
+  centre sits exactly on the home-spot/cell centre (pin body stands above
+  it), in every quadrant and on track cells. Home spots realigned to the
+  pawn coordinates (white box inset 0.7 cells, spot centres at 1.85/4.15
+  cells), same-cell mini-grid symmetric around the cell centre, movable
+  pulse ring centred on the base dot.
+- **Uno bots think 1-3 seconds:** random 1-3s thinking time with animated
+  thinking dots on the bot avatar (solo + sync rooms), then the card flies
+  from the bot to the centre discard, flipping from back to face and
+  landing with rotation/scale before the turn advances. Human cards also
+  fly smoothly to the discard. Input is locked during the flight so no
+  double moves; timers clean up on leave.
+- **All English:** remaining lobby/Truth-or-Dare strings converted too.

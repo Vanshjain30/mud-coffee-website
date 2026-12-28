@@ -74,7 +74,10 @@ const LUDO_TRACK=(()=>{const t=[];const seg=(r1,c1,r2,c2)=>{const dr=Math.sign(r
  seg(6,1,6,5);seg(5,6,0,6);seg(0,7,0,8);seg(1,8,5,8);seg(6,9,6,14);seg(7,14,8,14);seg(8,13,8,9);seg(9,8,14,8);seg(14,7,14,6);seg(13,6,9,6);seg(8,5,8,0);seg(7,0,6,0);return t})();
 const LUDO_HOME=[[[7,1],[7,2],[7,3],[7,4],[7,5]],[[1,7],[2,7],[3,7],[4,7],[5,7]],[[7,13],[7,12],[7,11],[7,10],[7,9]],[[13,7],[12,7],[11,7],[10,7],[9,7]]];
 const LUDO_QUAD=[[0,0],[0,9],[9,9],[9,0]]; // quadrant origins red,green,yellow,blue
-const LUDO_SPOTS=[[[2,2],[2,4],[4,2],[4,4]],[[2,11],[2,13],[4,11],[4,13]],[[11,11],[11,13],[13,11],[13,13]],[[11,2],[11,4],[13,2],[13,4]]];
+/* Home-spot centres in cell units (from board edge). White box spans cells 0.7..5.3
+   of each quadrant; spot centres sit at 25%/75% of the box = 1.85 & 4.15 cells.
+   Pawn left/top = centre/15, CSS anchors the pawn base ellipse exactly there. */
+const LUDO_SPOTS=[[[1.85,1.85],[1.85,4.15],[4.15,1.85],[4.15,4.15]],[[1.85,10.85],[1.85,13.15],[4.15,10.85],[4.15,13.15]],[[10.85,10.85],[10.85,13.15],[13.15,10.85],[13.15,13.15]],[[10.85,1.85],[10.85,4.15],[13.15,1.85],[13.15,4.15]]];
 const LUDO_ARROWS={'7,0':['\u2192',0],'0,7':['\u2193',1],'7,14':['\u2190',2],'14,7':['\u2191',3]};
 function ludoCoord(p,v){ // p=quadrant/colour index, v: 0..50 track, 51..55 home column, 56 centre
  if(v>=56)return[7,7];if(v>=51)return LUDO_HOME[p][v-51];return LUDO_TRACK[(v+LUDO_START[p])%52]}
@@ -104,7 +107,7 @@ function ludoBoard(pos,turn,movable,colors){ // colors[player]=quadrant index; o
   cells+=`<div class="${cls}" data-r="${r}" data-c="${c}" style="${style}">${inner}</div>`;
  }
  const boxes=LUDO_COLS.map((col,p)=>{const[qr,qc]=LUDO_QUAD[p];const on=active.has(p);
-  return `<div class="g-lhomebox ${on?'':'inactive'}" data-quad="${col}" style="left:${(qc+1)/15*100}%;top:${(qr+1)/15*100}%">${[0,1,2,3].map(()=>`<span class="g-lspot" style="${on?`border-color:${LUDO_HEX[col]};background:${LUDO_HEX[col]}22`:'border-color:#c9ced6;background:#eef0f3'}"></span>`).join('')}</div>`}).join('');
+  return `<div class="g-lhomebox ${on?'':'inactive'}" data-quad="${col}" style="left:${(qc+0.7)/15*100}%;top:${(qr+0.7)/15*100}%">${[0,1,2,3].map(()=>`<span class="g-lspot" style="${on?`border-color:${LUDO_HEX[col]};background:${LUDO_HEX[col]}22`:'border-color:#c9ced6;background:#eef0f3'}"></span>`).join('')}</div>`}).join('');
  const groups={};
  pos.forEach((pp,p)=>{if(p>3)return;pp.forEach((v,t)=>{if(v<0)return;
   const[r,c]=v>=56?[7,7]:ludoCoord(colors[p],v);const key=r+','+c;
@@ -113,11 +116,11 @@ function ludoBoard(pos,turn,movable,colors){ // colors[player]=quadrant index; o
  let pawns='';
  pos.forEach((pp,p)=>{if(p>3)return;pp.forEach((v,t)=>{
   let x,y,extra='',cls='';const ci=colors[p];
-  if(v<0){const[sr,sc]=LUDO_SPOTS[ci][t%4];x=(sc+0.5)/15*100;y=(sr+0.5)/15*100;cls='basepawn'}
+  if(v<0){const[sr,sc]=LUDO_SPOTS[ci][t%4];x=sc/15*100;y=sr/15*100;cls='basepawn'}
   else{const[r,c]=v>=56?[7,7]:ludoCoord(ci,v);
    const sl=slot[p+'-'+t]||{i:0,n:1};
-   const offs={1:[[0,0]],2:[[-1.55,0],[1.55,0]],3:[[-1.55,-1.35],[1.55,-1.35],[0,1.55]],
-    4:[[-1.55,-1.45],[1.55,-1.45],[-1.55,1.55],[1.55,1.55]]};
+   const offs={1:[[0,0]],2:[[-1.55,0],[1.55,0]],3:[[-1.55,-1.45],[1.55,-1.45],[0,1.45]],
+    4:[[-1.5,-1.5],[1.5,-1.5],[-1.5,1.5],[1.5,1.5]]};
    const off=(offs[Math.min(sl.n,4)]||offs[4])[sl.i%4];
    x=(c+0.5)/15*100+off[0];y=(r+0.5)/15*100+off[1];
    if(sl.n>1){cls='crowded';extra=` data-crowd="${sl.n}"`}}
@@ -136,12 +139,12 @@ function unoTable(o){ // {ps,counts,turn,dir,top,hand,playable[],my,msg,drawLabe
  const oppHtml=opps.map(({p,i},k)=>{
   const posCls=opps.length===1?'top':k===0?'left':k===opps.length-1?'right':'top';
   const AV=[['#ffd43b','#f08c00'],['#74c0fc','#1971c2'],['#ffa8a8','#e03131'],['#b2f2bb','#2f9e44'],['#d0bfff','#7048e8'],['#ffc9c9','#c2255c']];
-  return `<div class="g-uopp ${posCls} ${o.turn===i?'turn':''}"><div class="g-uavatar" style="background:linear-gradient(145deg,${AV[i%6][0]},${AV[i%6][1]})">${esc(String(p).trim()[0]||'?').toUpperCase()}</div>
+  return `<div class="g-uopp ${posCls} ${o.turn===i?'turn':''} ${o.thinking===i?'thinking':''}" data-player="${i}"><div class="g-uavatar" style="background:linear-gradient(145deg,${AV[i%6][0]},${AV[i%6][1]})">${esc(String(p).trim()[0]||'?').toUpperCase()}</div>
   <div class="g-uname">${esc(p)} <span class="g-ucount">${o.counts[i]} cards</span></div>
-  <div class="g-ubacks">${unoBackHtml()}${unoBackHtml()}${unoBackHtml()}</div></div>`}).join('');
+  <div class="g-ubacks">${unoBackHtml()}${unoBackHtml()}${unoBackHtml()}</div>${o.thinking===i?'<div class="g-uthink" aria-label="thinking"><i></i><i></i><i></i></div>':''}</div>`}).join('');
  const hand=o.hand||[],n=hand.length;
  const handHtml=hand.map((c,i)=>{const mid=(n-1)/2,rot=(i-mid)*4,up=o.playable&&o.playable[i];
-  return unoCardHtml(c,`data-i="${i}" ${up?'':'disabled'}`,`g-uhand ${up?'playable':''}" style="transform:rotate(${rot}deg) translateY(${Math.abs(i-mid)*3-(up?14:0)}px);z-index:${i}`)}).join('');
+  return unoCardHtml(c,`data-i="${i}" ${up?'':'disabled'}`,`g-uhand ${up?'playable':''}" style="transform:rotate(${rot}deg) translateY(${Math.abs(i-mid)*3-(up?14:0)}px);z-index:${i}${o.hideHandIndex===i?';visibility:hidden':''}`)}).join('');
  const noPlay=o.my>=0&&o.turn===o.my&&!(o.playable||[]).some(Boolean);
  return `<div class="g-utable">
   <div class="g-ufelt"></div>${oppHtml}
@@ -154,7 +157,7 @@ function unoTable(o){ // {ps,counts,turn,dir,top,hand,playable[],my,msg,drawLabe
   <div class="g-ucolour">Colour: <span class="g-uchip ${esc(o.top.c)}"></span> ${esc(String(o.top.c).charAt(0).toUpperCase()+String(o.top.c).slice(1))}</div>
   <p class="g-umsg">${esc(o.msg||'')}</p>
   ${o.spectate?'<p class="g-note" style="text-align:center">You are spectating this round — you will play the next one.</p>'
-   :`<div class="g-uhandwrap"><div class="g-uhandlabel">${esc(o.ps[o.my]||'You')} · ${n} cards ${o.turn===o.my?'· your turn!':''}</div>
+   :`<div class="g-uhandwrap" data-my="${o.my}"><div class="g-uhandlabel">${esc(o.ps[o.my]||'You')} · ${n} cards ${o.turn===o.my?'· your turn!':''}</div>
      <div class="g-uhandfan" style="--n:${n}">${handHtml||'<p class="g-note">Loading cards…</p>'}</div>
      ${noPlay?'<p class="g-unopick">No card works — tap <b>Pick a card</b> on the pile above 👆</p>':''}</div>`}
  </div>`;
@@ -187,7 +190,30 @@ function penaltyScene(o){ // {keeper:'idle|dive0..8', ball:{x,y,shot}, aim:{x,y}
 const DRAW_WORDS=[['pizza','Food'],['coffee cup','Café'],['burger','Food'],['ice cream','Food'],['birthday cake','Food'],['banana','Food'],['apple','Food'],['sandwich','Food'],['popcorn','Food'],['donut','Food'],['teapot','Café'],['croissant','Café'],['milkshake','Café'],['pancakes','Food'],['cheese','Food'],['egg','Food'],['carrot','Food'],['watermelon','Food'],['strawberry','Food'],['lemon','Food'],
 ['elephant','Animal'],['dog','Animal'],['cat','Animal'],['fish','Animal'],['butterfly','Animal'],['penguin','Animal'],['owl','Animal'],['rabbit','Animal'],['turtle','Animal'],['snake','Animal'],['monkey','Animal'],['horse','Animal'],['duck','Animal'],['bear','Animal'],['frog','Animal'],
 ['bicycle','Daily'],['umbrella','Daily'],['guitar','Music'],['train','Travel'],['house','Daily'],['car','Travel'],['flower','Nature'],['rocket','Space'],['book','Daily'],['phone','Daily'],['tree','Nature'],['boat','Travel'],['airplane','Travel'],['bus','Travel'],['clock','Daily'],['key','Daily'],['glasses','Daily'],['hat','Daily'],['shoes','Daily'],['chair','Daily'],['table','Café'],['lamp','Daily'],['camera','Daily'],['balloon','Fun'],['kite','Fun'],['crown','Fun'],['star','Nature'],['moon','Nature'],['sun','Nature'],['cloud','Nature'],['rainbow','Nature'],['mountain','Nature'],['beach','Nature'],['snowman','Fun'],['robot','Fun'],['ghost','Fun'],['dragon','Fun'],['castle','Fun'],['treasure','Fun'],['football','Sport'],['cricket bat','Sport'],['tennis','Sport'],['swimming pool','Sport'],['skateboard','Sport'],['tent','Travel'],['bridge','Travel'],['lighthouse','Travel'],['school','Daily'],['hospital','Daily'],['market','Daily'],['garden','Nature'],['waterfall','Nature'],['volcano','Nature'],['island','Nature'],['desert','Nature'],['piano','Music'],['drum','Music'],['violin','Music'],['microphone','Music'],['headphones','Music'],['television','Daily'],['computer','Daily'],['watch','Daily'],['bag','Daily'],['scissors','Daily'],['toothbrush','Daily'],['mirror','Daily'],['candle','Daily'],['gift','Fun'],['party','Fun'],['magic wand','Fun'],['superhero','Fun'],['pirate','Fun'],['astronaut','Space'],['planet','Space'],['telescope','Space']];
-const VIZ={ludoBoard,diceFace,unoTable,unoCardHtml,pawnSvg,penaltyScene,LUDO_COLS,LUDO_HEX,DRAW_WORDS};
+const botThinkMs=()=>1000+Math.random()*2000; // bot thinks 1-3 seconds before playing
+function unoFly(tableEl,fromEl,card,flip,done,duration){
+ const discard=tableEl&&tableEl.querySelector('.g-udiscard .g-ucard.big.top');
+ if(!tableEl||!discard||!fromEl){if(done)done();return null}
+ const tr=tableEl.getBoundingClientRect(),fr=fromEl.getBoundingClientRect(),dr=discard.getBoundingClientRect();
+ const el=document.createElement('div');el.className='g-ufly';el.setAttribute('aria-hidden','true');
+ el.innerHTML=`<div class="g-ufly-back">${unoBackHtml()}</div><div class="g-ufly-face">${unoDiscardHtml(card,'')}</div>`;
+ tableEl.appendChild(el);
+ const W=64,H=92;
+ const x1=fr.left-tr.left+fr.width/2-W/2,y1=fr.top-tr.top+fr.height/2-H/2;
+ const x2=dr.left-tr.left+dr.width/2-W/2,y2=dr.top-tr.top+dr.height/2-H/2;
+ const mx=(x1+x2)/2,my=Math.min(y1,y2)-46;
+ const start=flip?0:180;
+ const anim=el.animate([
+  {transform:`translate(${x1}px,${y1}px) rotate(-8deg) rotateY(${start}deg) scale(.78)`,opacity:1},
+  {offset:.55,transform:`translate(${mx}px,${my}px) rotate(3deg) rotateY(${start+90}deg) scale(1.06)`,opacity:1},
+  {transform:`translate(${x2}px,${y2}px) rotate(-6deg) rotateY(180deg) scale(1.32)`,opacity:1}
+ ],{duration:duration||650,easing:'cubic-bezier(.3,.7,.3,1)',fill:'forwards'});
+ let finished=false;
+ const finish=()=>{if(finished)return;finished=true;const alive=document.contains(el);el.remove();if(alive&&done)done()};
+ if(anim)anim.onfinish=finish;setTimeout(finish,(duration||650)+120);
+ return el;
+}
+const VIZ={ludoBoard,diceFace,unoTable,unoCardHtml,pawnSvg,penaltyScene,LUDO_COLS,LUDO_HEX,DRAW_WORDS,botThinkMs,unoFly};
 
 /* ---------- LUDO v4 (Ludo King flow: players -> colour -> 4 pawns, animated) ---------- */
 function ludo(){
@@ -398,7 +424,7 @@ function uno(){
   const ps=['You',...Array.from({length:count-1},(_,i)=>'Bot '+(i+1))];
   const cols=['red','yellow','green','blue'];
   let deck=[],hands=ps.map(()=>[]),top=null,prevTop=null,turn=0,dir=1,msg='Your turn!',
-      wildPick=-1,drewIdx=-1,unoWindow=false,over=false,pendingSteps=0;
+      wildPick=-1,drewIdx=-1,unoWindow=false,over=false,pendingSteps=0,animating=false,thinking=-1;
   function build(){deck=[];
    cols.forEach(c=>{for(let n=0;n<=9;n++)deck.push({c,v:String(n)});
     ['⊘','⇄','+2'].forEach(v=>deck.push({c,v}))});
@@ -409,28 +435,28 @@ function uno(){
   const canPlay=card=>card.c==='wild'||card.c===top.c||card.v===top.v;
   const cardPts=c=>c.c==='wild'?50:['⊘','⇄','+2'].includes(c.v)?20:+c.v||0;
   function render(){
-   const playable=hands[0].map((c,i)=>turn===0&&!over&&canPlay(c)&&(drewIdx<0||i===drewIdx));
+   const playable=hands[0].map((c,i)=>turn===0&&!over&&!animating&&canPlay(c)&&(drewIdx<0||i===drewIdx));
    const extra=unoWindow?`<button class="g-unobtn" id="uUno">UNO!</button>`:'';
    shell('🃏 Uno-type Cards',ps.join(' vs '),`
    ${unoTable({ps,counts:hands.map(h=>h.length),turn,dir,top,hand:hands[0],
-     playable,my:0,msg,prev:prevTop,canDraw:turn===0&&drewIdx<0&&!over,extraHtml:extra})}
+     playable,my:0,msg,prev:prevTop,thinking,canDraw:turn===0&&drewIdx<0&&!over&&!animating,extraHtml:extra})}
    ${drewIdx>=0&&turn===0?`<div class="g-row" style="justify-content:center">
      <span class="g-pill on">Tap the picked card if it can be played</span>
      <button class="g-btn dark" id="uPass">Pass ➜</button></div>`:''}
    <div id="uWild"></div><div id="gEnd"></div>`);
-   $$('.g-uhandfan .g-ucard').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;
+   $$('.g-uhandfan .g-ucard').forEach(b=>b.onclick=()=>{if(animating)return;const i=+b.dataset.i;
     if(hands[0][i].c==='wild'){wildPick=i;
      $('#uWild').innerHTML=`<div class="g-wildoverlay"><p class="g-msg" style="color:#fff">Choose a colour:</p>
       <div class="g-uwildpick">${cols.map(c=>`<button data-col="${c}" style="background:${{red:'#e03131',yellow:'#f5b301',green:'#2f9e44',blue:'#1971c2'}[c]}" aria-label="${c}"></button>`).join('')}</div></div>`;
-     $$('#uWild [data-col]').forEach(x=>x.onclick=()=>playCard(wildPick,x.dataset.col))}
-    else playCard(i)});
+     $$('#uWild [data-col]').forEach(x=>x.onclick=()=>playCard(wildPick,x.dataset.col,b))}
+    else playCard(i,null,b)});
    const dr=$('#uDrawPile');if(dr)dr.onclick=drawTurn;
-   const ps2=$('#uPass');if(ps2)ps2.onclick=()=>{drewIdx=-1;msg='You passed';advance(1)};
+   const ps2=$('#uPass');if(ps2)ps2.onclick=()=>{if(animating)return;drewIdx=-1;msg='You passed';advance(1)};
    const ub=$('#uUno');if(ub)ub.onclick=()=>{unoWindow=false;msg='🔥 UNO! Called it!';render();if(pendingSteps)later(()=>advance(pendingSteps),500)};
   }
   function drawCards(p,n){for(let i=0;i<n;i++){if(!deck.length)build();hands[p].push(deck.pop())}}
   function drawTurn(){
-   if(turn!==0||drewIdx>=0||over)return;
+   if(turn!==0||drewIdx>=0||over||animating)return;
    drawCards(0,1);drewIdx=hands[0].length-1;
    if(canPlay(hands[0][drewIdx])){msg='The picked card can be played — play it or Pass';render()}
    else{msg='The picked card does not work — turn over';drewIdx=-1;render();later(()=>advance(1),900)}
@@ -438,11 +464,21 @@ function uno(){
   function advance(steps){
    if(over)return;
    turn=(turn+dir*steps+ps.length*2)%ps.length;drewIdx=-1;
+   thinking=turn===0?-1:turn;
    msg=turn===0?'Your turn!':ps[turn]+' is thinking…';
    render();
-   if(turn!==0)later(aiTurn,1000);
+   if(turn!==0)later(aiTurn,botThinkMs());
   }
-  function playCard(i,color){
+  function playCard(i,color,fromEl){
+   if(animating||over)return;
+   const card0=hands[turn][i];if(!card0)return;
+   animating=true;thinking=-1;
+   const table=$('.g-utable');
+   const from=fromEl||(turn===0?table&&table.querySelector('.g-uhandwrap'):table&&table.querySelector('[data-player="'+turn+'"]'));
+   if(fromEl&&turn===0)fromEl.style.visibility='hidden';
+   unoFly(table,from,{c:card0.c,v:card0.v},turn!==0,()=>{animating=false;applyPlay(i,color)});
+  }
+  function applyPlay(i,color){
    const card=hands[turn].splice(i,1)[0];drewIdx=-1;
    const wasWild=card.c==='wild';
    if(wasWild){card.c=color||pick(cols);msg=(turn===0?'Wild!':ps[turn]+' Wild!')+' Colour is '+card.c}
@@ -482,7 +518,7 @@ function uno(){
    if(!idxs.length){drawCards(turn,1);
     const di=hand.length-1;
     if(canPlay(hand[di])){msg=ps[turn]+' picked a card and played it';render();
-     later(()=>aiPlay(di),700)}
+     later(()=>aiPlay(di),420)}
     else{msg=ps[turn]+' picked a card, it did not work';render();later(()=>advance(1),900)}
     return}
    idxs.sort((a,b)=>score(hand[b])-score(hand[a]));
