@@ -220,3 +220,62 @@ canvas.g-draw{background:#fff;border:2px solid #e8d2ba;height:320px}
 @keyframes gdicepulse{from{transform:scale(1)}to{transform:scale(1.1)}}
 .g-dicebox.rolling{animation:gdice .1s linear infinite}
 @media(max-width:420px){.g-dicebox .g-diceface{width:38px;height:38px}.g-cname{font-size:12px}}
+
+/* ===== v6 polish: Ludo pawn placement + Uno centre card + deep felt ===== */
+/* Ludo board premium frame */
+.g-ludo{border:6px solid #16233f;border-radius:16px;box-shadow:0 18px 40px rgba(22,35,63,.35),inset 0 0 0 2px #fff}
+.g-lhomebox{box-shadow:0 2px 8px rgba(0,0,0,.18),inset 0 0 0 1px rgba(0,0,0,.06);border-radius:8px}
+.g-lspot{background:#fff!important;box-shadow:inset 0 2px 5px rgba(0,0,0,.12)}
+/* Pawns: larger, body centred on the cell/spot, tip ring on the spot */
+.g-pawn{width:7.6%;transform:translate(-50%,-62%);filter:drop-shadow(0 3px 3px rgba(0,0,0,.4))}
+.g-pawn.basepawn{width:11.4%;transform:translate(-50%,-60%)}
+.g-pawn.crowded{width:5.6%}
+.g-pawn.crowded[data-crowd="2"]{width:6.2%}
+.g-pawn.movable{animation:gpawn6 .55s ease-in-out infinite alternate;z-index:8}
+.g-pawn.movable::after{inset:-16% -24%;border:3.5px solid #16233f;border-radius:50%;background:rgba(255,212,59,.45);box-shadow:0 0 0 3px rgba(255,255,255,.75)}
+@keyframes gpawn6{from{transform:translate(-50%,-62%) scale(1.06)}to{transform:translate(-50%,-76%) scale(1.24)}}
+.g-corners{gap:10px}
+.g-corner{border-radius:16px;padding:6px 9px;min-height:58px}
+.g-cname{font-size:14px}
+/* Uno: deep teal/navy premium felt */
+.g-utable{background:radial-gradient(ellipse at 50% 38%,#14707e 0,#0d4f63 48%,#082f47 78%,#061f33 100%);box-shadow:inset 0 0 70px rgba(0,0,0,.55),0 16px 34px rgba(6,31,51,.45)}
+.g-ufelt{border:3px solid rgba(255,255,255,.28);box-shadow:inset 0 0 0 10px rgba(255,255,255,.05),0 0 30px rgba(20,180,200,.18)}
+/* Cards always fully opaque + vivid (disabled must never wash out on iOS) */
+.g-ucard{opacity:1!important;-webkit-text-fill-color:currentColor}
+.g-ucard.red{background:linear-gradient(150deg,#f03e3e,#c92a2a)}
+.g-ucard.yellow{background:linear-gradient(150deg,#fab005,#e8590c)}
+.g-ucard.green{background:linear-gradient(150deg,#37b24d,#237a35)}
+.g-ucard.blue{background:linear-gradient(150deg,#228be6,#1864ab)}
+.g-ucard .g-uoval{background:#fff;box-shadow:inset 0 0 0 2px rgba(0,0,0,.06)}
+.g-ucard .g-uoval b{color:#14181f}
+.g-ucard.g-uhand:disabled{opacity:1!important;filter:saturate(.82) brightness(.88)}
+.g-ucard.g-uhand.playable{filter:none}
+/* Middle discard: large, opaque, previous card peeking behind */
+.g-udiscard{position:relative;width:88px;height:126px;flex:none}
+.g-udiscard .g-ucard.big{position:absolute;inset:0;width:88px;height:126px;border:4px solid #fff;border-radius:14px;cursor:default;box-shadow:0 14px 28px rgba(0,0,0,.5)}
+.g-udiscard .g-ucard.big.top{transform:rotate(-6deg);z-index:2}
+.g-udiscard .g-ucard.big.prev{transform:rotate(11deg) translate(14px,4px);z-index:1;filter:saturate(.85) brightness(.9)}
+.g-udiscard .g-ucard.big .g-uoval b{font-size:42px}
+.g-udiscard .g-ucard.big .g-uoval.long b{font-size:27px}
+.g-udiscard .g-ucorner{font-size:17px;color:#fff;font-weight:900}
+/* Pick pile: neat stacked card backs */
+.g-ustack{position:relative;display:block;width:72px;height:102px}
+.g-ustack .g-ucard.back{position:absolute;inset:0;width:72px;height:102px;border:3.5px solid #fff;border-radius:12px;box-shadow:0 10px 22px rgba(0,0,0,.45)}
+.g-ustack .g-ucard.back:nth-child(1){transform:rotate(-7deg) translate(-5px,3px)}
+.g-ustack .g-ucard.back:nth-child(2){transform:rotate(0) translate(0,0)}
+.g-ustack .g-ucard.back:nth-child(3){transform:rotate(6deg) translate(5px,2px)}
+.g-udrawpile .g-upicklabel{background:rgba(0,0,0,.55);color:#fff;padding:4px 12px;border-radius:999px;font-size:13px;white-space:nowrap}
+.g-udrawpile.pulse .g-ustack .g-ucard.back:nth-child(3){box-shadow:0 0 0 4px #ffe066,0 10px 22px rgba(0,0,0,.45)}
+.g-udrawpile:disabled{opacity:1}
+.g-udrawpile:disabled .g-upicklabel{opacity:.75}
+/* Colour chip + direction + turn glow clearer on dark felt */
+.g-ucolour{background:rgba(0,0,0,.5);padding:5px 14px;border-radius:999px;font-size:16px}
+.g-udir{color:#ffe066;font-size:23px}
+.g-uopp.turn .g-uavatar{box-shadow:0 0 0 4px #ffe066,0 0 22px rgba(255,224,102,.8)}
+.g-uavatar{color:#14181f}
+/* Own hand: readable fan spacing scales with card count */
+.g-uhandfan{padding-top:26px}
+.g-ucard.g-uhand{width:60px;height:88px;margin-left:-15px}
+.g-ucard.g-uhand .g-uoval b{font-size:29px}
+.g-ucard.g-uhand .g-ucorner{font-size:15px;font-weight:900}
+@media(max-width:420px){.g-udiscard{width:80px;height:116px}.g-udiscard .g-ucard.big{width:80px;height:116px}.g-ustack{width:64px;height:92px}.g-ustack .g-ucard.back{width:64px;height:92px}.g-ucard.g-uhand{width:56px;height:82px;margin-left:-17px}.g-ucentre{gap:16px}}

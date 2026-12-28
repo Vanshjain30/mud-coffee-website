@@ -153,4 +153,22 @@ longer scrolls the page; MQTT CDN fallback added.
   clockwise around the board; sync guests' lobby colour choice is honoured.
 - **Dice fixed:** pips always visible (starts at 1), tap rolls with face
   animation ~0.6s and always resolves (old bug: re-render cleared the roll
-  timer, dice stuck on "ghuma raha hai"). Bot dice animate the same.
+  timer, dice stuck while rolling). Bot dice animate the same.
+
+## Games v6 (pawn placement, Uno centre card, all-English)
+- **Ludo pawns:** base pawns exactly centred on home spots, larger/clearer
+  pin pawns centred on track cells, multiple pawns on one cell shown in a
+  mini-grid (never hidden under each other), movable pawns pulse with a
+  ring, premium board frame/shadow, neat name/dice plates. Colour/dice
+  behaviour from v5 unchanged.
+- **Uno centre card:** discard is large, fully opaque and vivid in its
+  actual colour (red card = red) with white oval, bold symbol, white
+  border, shadow and the previous card peeking behind. Fixed iOS
+  disabled-button wash-out. Pick pile is a neat stack of card backs
+  labelled "Pick a card". Colour chip matches the discard.
+- **Uno table:** flat green replaced with premium deep teal/navy radial
+  felt, subtle ring/vignette, opaque vivid cards, readable fanned hand,
+  distinct avatar colours, clear turn glow and direction arrows.
+- **All English:** every user-visible games string (hub, solo, friends,
+  table, lobby, all games, messages, buttons, Truth/Dare and Quiz
+  content) converted from Hinglish to clean English.

@@ -10,15 +10,15 @@ function stopAll(){timers.forEach(clearInterval);timers=[];if(raf)cancelAnimatio
 function later(fn,ms){const t=setTimeout(fn,ms);timers.push(t);return t}
 function every(fn,ms){const t=setInterval(fn,ms);timers.push(t);return t}
 const ICON={ludo:'🎲',fruit:'🍉',uno:'🃏',penalty:'⚽',g2048:'🧩',draw:'✏️',tambola:'🎟️',tod:'🔥',quiz:'🧠'};
-const SOLO=[['ludo','Ludo vs AI','2-4 players, colour chuno, 4 pawns. Smart bots.'],['fruit','Fruit Slice','Slice fruits, dodge bombs, beat AI score.'],['uno','Cards vs AI','2-4 players, official-style rules vs bots.'],['penalty','Penalty Shootout','5 shots, then defend vs AI.'],['g2048','2048 Puzzle','Swipe and merge to 2048.'],['draw','Draw & Guess vs AI','AI word dega — draw karo, AI guess karega.']];
-const FRIENDS=[['ludo','Ludo','2–4 friends, sab ke phone pe live'],['uno','Uno-type Cards','2–4 friends, sab ke phone pe live'],['draw','Draw & Guess','Skribbl-type drawing + guessing'],['tambola','Tambola','Tickets + caller for the group'],['tod','Truth or Dare','Café Edition, safe & funny'],['penalty','Penalty Tournament','Everyone shoots, champion wins'],['fruit','Fruit Slice Battle','Take turns, highest score wins']];
+const SOLO=[['ludo','Ludo vs AI','2-4 players, pick your colour, 4 pawns. Smart bots.'],['fruit','Fruit Slice','Slice fruits, dodge bombs, beat AI score.'],['uno','Cards vs AI','2-4 players, official-style rules vs bots.'],['penalty','Penalty Shootout','5 shots, then defend vs AI.'],['g2048','2048 Puzzle','Swipe and merge to 2048.'],['draw','Draw & Guess vs AI','AI gives the word — you draw, AI guesses.']];
+const FRIENDS=[['ludo','Ludo','2-4 friends, live on every phone'],['uno','Uno-type Cards','2-4 friends, live on every phone'],['draw','Draw & Guess','Skribbl-type drawing + guessing'],['tambola','Tambola','Tickets + caller for the group'],['tod','Truth or Dare','Café Edition, safe & funny'],['penalty','Penalty Tournament','Everyone shoots, champion wins'],['fruit','Fruit Slice Battle','Take turns, highest score wins']];
 const TABLE=[['tambola','Tambola','All tables, one caller'],['ludo','Ludo Table Battle','Table teams race home'],['fruit','Fruit Slice Score Race','Table total score race'],['penalty','Penalty Tournament','Table champion vs champion'],['draw','Draw & Guess Table','One table draws, other guesses'],['quiz','Quiz Battle','Table vs table questions'],['uno','Uno Table War','Table teams, card war']];
 let syncLoading=false,syncCbs=[];
 function loadSync(cb){if(cb)syncCbs.push(cb);
  if(window.MudSync){syncCbs.splice(0).forEach(f=>f());window.MudSync.renderHub();return}
  if(syncLoading)return;syncLoading=true;
  const loadJs=(src,ok,err)=>{const j=document.createElement('script');j.src=src;j.onload=ok;j.onerror=err;document.body.appendChild(j)};
- const fail=()=>{syncLoading=false;syncCbs=[];const el=$('#gSync');if(el)el.innerHTML='<div class="g-card"><b>Sync load nahi hua</b><p class="g-note">Internet check karke Friends tab dobara dabao.</p></div>'};
+ const fail=()=>{syncLoading=false;syncCbs=[];const el=$('#gSync');if(el)el.innerHTML='<div class="g-card"><b>Sync did not load</b><p class="g-note">Check your internet and tap the Friends tab again.</p></div>'};
  const loadSyncFile=()=>loadJs('/games-sync.js',()=>{syncLoading=false;syncCbs.splice(0).forEach(f=>f());if(mode!=='solo'&&window.MudSync)window.MudSync.renderHub()},fail);
  if(window.mqtt)loadSyncFile();
  else loadJs('https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',loadSyncFile,
@@ -42,7 +42,7 @@ function hub(){
  const d=$('#gamesOverlay');d.style.display='block';document.body.style.overflow='hidden';
  d.innerHTML=`<div class="g-wrap"><div class="g-head"><h2>🎮 Play while you wait<small>Food ~15 min? Game on. No lag, solo works offline after load.</small></h2><button class="g-btn dark" id="gClose">✕ Menu</button></div>
  <div class="g-tabs">${[['solo','🧍 Solo vs AI'],['friends','👯 Friends'],['table','🏆 Table vs Table']].map(([m,l])=>`<button data-mode="${m}" class="${mode===m?'on':''}">${l}</button>`).join('')}</div>
- ${mode!=='solo'?`<div id="gSync"><div class="g-card"><b>📡 Multi-phone sync load ho raha hai…</b><p class="g-note">Room code share karo, dost apne phone se join karenge — sab live sync.</p></div></div>`:''}
+ ${mode!=='solo'?`<div id="gSync"><div class="g-card"><b>📡 Loading multi-phone sync…</b><p class="g-note">Share the room code — friends join from their own phones, everything syncs live.</p></div></div>`:''}
  <div class="g-grid">${list.map(([id,t,s])=>`<button class="g-game" data-game="${id}"><span class="g-ico">${ICON[id]}</span><b>${t}</b><span>${s}</span></button>`).join('')}</div>
  ${mode==='table'?leaderHtml():''}
  <p class="g-note">🏆 Winner coupon is a demo code in v1 — café owner confirms it at billing.</p></div>`;
@@ -52,7 +52,7 @@ function hub(){
  if(mode!=='solo')loadSync();
 }
 function saveNames(){$$('.g-name').forEach(inp=>{if(mode==='friends')names[+inp.dataset.i]=inp.value.trim()||names[+inp.dataset.i];else tables[+inp.dataset.i]=inp.value.trim()||tables[+inp.dataset.i]})}
-function players(){saveNames();return mode==='solo'?['You','AI Dost']:mode==='friends'?names.filter(Boolean):tables.filter(Boolean)}
+function players(){saveNames();return mode==='solo'?['You','AI Friend']:mode==='friends'?names.filter(Boolean):tables.filter(Boolean)}
 function leaderData(){try{return JSON.parse(localStorage.getItem('mudLeader')||'{}')}catch{return{}}}
 function addScore(name,pts){const d=leaderData();d[name]=(d[name]||0)+pts;localStorage.setItem('mudLeader',JSON.stringify(d))}
 function leaderHtml(){const d=leaderData(),rows=Object.entries(d).sort((a,b)=>b[1]-a[1]).slice(0,8);
@@ -105,27 +105,38 @@ function ludoBoard(pos,turn,movable,colors){ // colors[player]=quadrant index; o
  }
  const boxes=LUDO_COLS.map((col,p)=>{const[qr,qc]=LUDO_QUAD[p];const on=active.has(p);
   return `<div class="g-lhomebox ${on?'':'inactive'}" data-quad="${col}" style="left:${(qc+1)/15*100}%;top:${(qr+1)/15*100}%">${[0,1,2,3].map(()=>`<span class="g-lspot" style="${on?`border-color:${LUDO_HEX[col]};background:${LUDO_HEX[col]}22`:'border-color:#c9ced6;background:#eef0f3'}"></span>`).join('')}</div>`}).join('');
- const seen={};let pawns='';
+ const groups={};
+ pos.forEach((pp,p)=>{if(p>3)return;pp.forEach((v,t)=>{if(v<0)return;
+  const[r,c]=v>=56?[7,7]:ludoCoord(colors[p],v);const key=r+','+c;
+  (groups[key]=groups[key]||[]).push(p+'-'+t)})});
+ const slot={};Object.values(groups).forEach(list=>list.forEach((id,i)=>slot[id]={i,n:list.length}));
+ let pawns='';
  pos.forEach((pp,p)=>{if(p>3)return;pp.forEach((v,t)=>{
-  let x,y;const ci=colors[p];
-  if(v<0){const[sr,sc]=LUDO_SPOTS[ci][t%4];x=sc/15*100;y=sr/15*100}
-  else{const[r,c]=v>=56?[7+[-.5,-.5,.5,.5][t%4],7+[-.5,.5,-.5,.5][t%4]]:ludoCoord(ci,v);
-   const key=r+','+c;const n=seen[key]=(seen[key]||0)+1;
-   const off=[[-1.4,-1.4],[1.4,-1.4],[-1.4,1.4],[1.4,1.4],[0,-1.8],[0,1.8]][Math.min(n-1,5)];
-   x=(c+0.5)/15*100+(n>1?off[0]:0);y=(r+0.5)/15*100+(n>1?off[1]:0)}
+  let x,y,extra='',cls='';const ci=colors[p];
+  if(v<0){const[sr,sc]=LUDO_SPOTS[ci][t%4];x=(sc+0.5)/15*100;y=(sr+0.5)/15*100;cls='basepawn'}
+  else{const[r,c]=v>=56?[7,7]:ludoCoord(ci,v);
+   const sl=slot[p+'-'+t]||{i:0,n:1};
+   const offs={1:[[0,0]],2:[[-1.55,0],[1.55,0]],3:[[-1.55,-1.35],[1.55,-1.35],[0,1.55]],
+    4:[[-1.55,-1.45],[1.55,-1.45],[-1.55,1.55],[1.55,1.55]]};
+   const off=(offs[Math.min(sl.n,4)]||offs[4])[sl.i%4];
+   x=(c+0.5)/15*100+off[0];y=(r+0.5)/15*100+off[1];
+   if(sl.n>1){cls='crowded';extra=` data-crowd="${sl.n}"`}}
   const mv=movable&&movable.has(p+'-'+t);
-  pawns+=`<button class="g-pawn ${v<0?'basepawn':''} ${mv?'movable':''}" data-p="${p}" data-t="${t}" data-color="${LUDO_COLS[ci]}" style="left:${x}%;top:${y}%" aria-label="${LUDO_COLS[ci]} pawn ${t+1}${v<0?' in base':''}">${pawnSvg(LUDO_COLS[ci])}</button>`;
+  pawns+=`<button class="g-pawn ${cls} ${mv?'movable':''}" data-p="${p}" data-t="${t}" data-color="${LUDO_COLS[ci]}"${extra} style="left:${x.toFixed(3)}%;top:${y.toFixed(3)}%" aria-label="${LUDO_COLS[ci]} pawn ${t+1}${v<0?' in base':''}">${pawnSvg(LUDO_COLS[ci])}</button>`;
  })});
  return `<div class="g-ludo"><div class="g-lgrid">${cells}</div>${boxes}<div class="g-lcentre"></div>${pawns}</div>`;
 }
 function unoCardHtml(card,attrs,cls){const v=esc(card.v);const long=String(card.v).length>2?' long':'';
- return `<button class="g-ucard ${esc(card.c)} ${cls||''}" ${attrs||''}><span class="g-ucorner tl">${v}</span><span class="g-uoval${long}"><b>${v}</b></span><span class="g-ucorner br">${v}</span></button>`}
+ return `<button class="g-ucard ${esc(card.c)} ${cls||''}" data-card-color="${esc(card.c)}" data-card-value="${esc(card.v)}" ${attrs||''}><span class="g-ucorner tl">${v}</span><span class="g-uoval${long}"><b>${v}</b></span><span class="g-ucorner br">${v}</span></button>`}
 function unoBackHtml(){return `<span class="g-ucard back"><span class="g-uoval"><b>☕</b></span></span>`}
+function unoDiscardHtml(card,cls){const v=esc(card.v);const long=String(card.v).length>2?' long':'';
+ return `<div class="g-ucard ${esc(card.c)} ${cls||''}" data-card-color="${esc(card.c)}" data-card-value="${esc(card.v)}" role="img" aria-label="Top card ${esc(card.c)} ${v}"><span class="g-ucorner tl">${v}</span><span class="g-uoval${long}"><b>${v}</b></span><span class="g-ucorner br">${v}</span></div>`}
 function unoTable(o){ // {ps,counts,turn,dir,top,hand,playable[],my,msg,drawLabel,canDraw,spectate}
  const opps=o.ps.map((p,i)=>({p,i})).filter(x=>x.i!==o.my);
  const oppHtml=opps.map(({p,i},k)=>{
   const posCls=opps.length===1?'top':k===0?'left':k===opps.length-1?'right':'top';
-  return `<div class="g-uopp ${posCls} ${o.turn===i?'turn':''}"><div class="g-uavatar">${esc(String(p).trim()[0]||'?').toUpperCase()}</div>
+  const AV=[['#ffd43b','#f08c00'],['#74c0fc','#1971c2'],['#ffa8a8','#e03131'],['#b2f2bb','#2f9e44'],['#d0bfff','#7048e8'],['#ffc9c9','#c2255c']];
+  return `<div class="g-uopp ${posCls} ${o.turn===i?'turn':''}"><div class="g-uavatar" style="background:linear-gradient(145deg,${AV[i%6][0]},${AV[i%6][1]})">${esc(String(p).trim()[0]||'?').toUpperCase()}</div>
   <div class="g-uname">${esc(p)} <span class="g-ucount">${o.counts[i]} cards</span></div>
   <div class="g-ubacks">${unoBackHtml()}${unoBackHtml()}${unoBackHtml()}</div></div>`}).join('');
  const hand=o.hand||[],n=hand.length;
@@ -135,17 +146,17 @@ function unoTable(o){ // {ps,counts,turn,dir,top,hand,playable[],my,msg,drawLabe
  return `<div class="g-utable">
   <div class="g-ufelt"></div>${oppHtml}
   <div class="g-ucentre">
-   <button class="g-udrawpile ${noPlay?'pulse':''}" id="uDrawPile" ${o.canDraw?'':'disabled'} aria-label="Pick a card">${unoBackHtml()}<span>${noPlay?'👉 Pick a card':'Pick'}</span></button>
-   <div class="g-udiscard">${unoCardHtml(o.top,'disabled','big')}</div>
+   <button class="g-udrawpile ${noPlay?'pulse':''}" id="uDrawPile" ${o.canDraw?'':'disabled'} aria-label="Pick a card"><span class="g-ustack">${unoBackHtml()}${unoBackHtml()}${unoBackHtml()}</span><span class="g-upicklabel">${noPlay?'👉 Pick a card':'Pick a card'}</span></button>
+   <div class="g-udiscard">${o.prev?unoDiscardHtml(o.prev,'big prev'):''}${unoDiscardHtml(o.top,'big top')}</div>
    <div class="g-udir ${o.dir>=0?'cw':'ccw'}" title="Direction"><span>➤</span><span>➤</span></div>
   </div>
   ${o.extraHtml||''}
-  <div class="g-ucolour">Colour: <span class="g-uchip ${esc(o.top.c)}"></span> ${esc(o.top.c)}</div>
+  <div class="g-ucolour">Colour: <span class="g-uchip ${esc(o.top.c)}"></span> ${esc(String(o.top.c).charAt(0).toUpperCase()+String(o.top.c).slice(1))}</div>
   <p class="g-umsg">${esc(o.msg||'')}</p>
-  ${o.spectate?'<p class="g-note" style="text-align:center">Tum is round me spectate kar rahe ho — agla round kheloge.</p>'
-   :`<div class="g-uhandwrap"><div class="g-uhandlabel">${esc(o.ps[o.my]||'You')} · ${n} cards ${o.turn===o.my?'· tumhari turn!':''}</div>
-     <div class="g-uhandfan">${handHtml||'<p class="g-note">Cards load ho rahe hain…</p>'}</div>
-     ${noPlay?'<p class="g-unopick">Koi card nahi chal raha — upar pile se <b>Pick a card</b> dabao 👆</p>':''}</div>`}
+  ${o.spectate?'<p class="g-note" style="text-align:center">You are spectating this round — you will play the next one.</p>'
+   :`<div class="g-uhandwrap"><div class="g-uhandlabel">${esc(o.ps[o.my]||'You')} · ${n} cards ${o.turn===o.my?'· your turn!':''}</div>
+     <div class="g-uhandfan" style="--n:${n}">${handHtml||'<p class="g-note">Loading cards…</p>'}</div>
+     ${noPlay?'<p class="g-unopick">No card works — tap <b>Pick a card</b> on the pile above 👆</p>':''}</div>`}
  </div>`;
 }
 function keeperSvg(){return `<svg viewBox="0 0 100 110" aria-hidden="true">
@@ -183,7 +194,7 @@ function ludo(){
  let step='players',count=2,myColor=0;
  function setup(){
   if(step==='players'){
-   shell('🎲 Ludo','Doston jaisa asli Ludo',`
+   shell('🎲 Ludo','Real Ludo, just like with friends',`
    <div class="g-setup">
     <div class="g-setuptitle">SELECT PLAYERS</div>
     ${[2,3,4].map(n=>`<button class="g-opt ${count===n?'on':''}" data-n="${n}"><span class="g-radio">${count===n?'✓':''}</span> ${n} PLAYERS <small>${n===2?'You vs 1 Bot':'You + '+(n-1)+' Bots'}</small></button>`).join('')}
@@ -208,11 +219,11 @@ function ludo(){
   }
  }
  function play(){
-  // bot colours: opposite first (2P = saamne wala), then baaki
+  // bot colours clockwise from the player's colour
   const colors=Array.from({length:count},(_,i)=>(myColor+i)%4); // bots: next colours clockwise around board
   const ps=colors.map((c,i)=>i===0?'You':'Bot '+i);
   let pos=ps.map(()=>[-1,-1,-1,-1]),turn=0,dice=0,lastRoll=ps.map(()=>1),
-      msg='Tumhari turn — dice tap karo 🎲',rolling=false,moving=false,
+      msg='Your turn — tap the dice 🎲',rolling=false,moving=false,
       sixStreak=0,ranks=[],hint=false;
   const abs=(p,v)=>(v+LUDO_START[colors[p]])%52;
   const active=()=>ps.map((_,i)=>i).filter(i=>!ranks.includes(i));
@@ -234,13 +245,13 @@ function ludo(){
     ${hint?'<div class="g-tokenhint">👆 Select your token to move</div>':''}</div>
    <div class="g-corners">${at(3)}${at(2)}</div>
    <p class="g-msg" id="lMsg" style="text-align:center">${esc(msg)}</p>
-   <p class="g-note" style="text-align:center">6 = pawn bahar + ek aur turn · capture/finish pe bhi extra turn · ★ safe · lagatar teen 6 = turn gaya</p>
+   <p class="g-note" style="text-align:center">6 = pawn out + another turn · capture/finish also gives an extra turn · ★ safe · three 6s in a row = turn lost</p>
    <div id="gEnd"></div>`);
    const db=$('[data-dice="0"]');if(db&&!db.disabled)db.onclick=roll;
    $$('.g-pawn.movable').forEach(el=>el.onclick=()=>{if(turn===0&&+el.dataset.p===0)move(+el.dataset.t)});
   }
   function roll(){
-   if(rolling||moving||dice)return;rolling=true;hint=false;msg=ps[turn]+' dice ghuma raha hai…';
+   if(rolling||moving||dice)return;rolling=true;hint=false;msg=ps[turn]+' is rolling the dice…';
    render(); // once: shows rolling state; ticks below only touch the dice face (no re-render)
    const box=$('[data-dice="'+turn+'"]');
    let ticks=0;
@@ -253,13 +264,13 @@ function ludo(){
   }
   function afterRoll(){
    if(dice===6){sixStreak++;
-    if(sixStreak>=3){msg='😱 Teen lagatar 6! '+ps[turn]+' ki turn gayi';dice=0;sixStreak=0;render();
+    if(sixStreak>=3){msg='😱 Three 6s in a row! '+ps[turn]+' loses the turn';dice=0;sixStreak=0;render();
      later(()=>nextTurn(false),1200);return}}
    else sixStreak=0;
    const mv=movable(turn);
-   if(!mv.length){msg=`${ps[turn]} ko ${dice} aaya — koi move nahi`;render();
+   if(!mv.length){msg=`${ps[turn]} rolled ${dice} — no move possible`;render();
     later(()=>nextTurn(false),1100);return}
-   msg=`${ps[turn]} ko ${dice} aaya`;hint=turn===0;render();
+   msg=`${ps[turn]} rolled ${dice}`;hint=turn===0;render();
    if(turn!==0)later(()=>move(aiPick(mv)),750);
   }
   function aiPick(mv){let best=mv[0],bs=-1e9;
@@ -269,7 +280,7 @@ function ludo(){
     if(dest<51&&!LUDO_SAFE.includes(abs(turn,dest)))
      pos.forEach((pp,p)=>{if(p!==turn&&!ranks.includes(p))pp.forEach(vv=>{
       if(vv>=0&&vv<51&&abs(p,vv)===abs(turn,dest))s+=46})});
-    // khatre se bhaago: peeche dushman hai toh aage badho
+    // flee danger: enemy behind, move ahead
     if(v>=0&&v<51&&!LUDO_SAFE.includes(abs(turn,v)))
      pos.forEach((pp,p)=>{if(p!==turn)pp.forEach(vv=>{
       if(vv>=0&&vv<51){const gap=(abs(turn,v)-abs(p,vv)+52)%52;if(gap>=1&&gap<=6)s+=18}})});
@@ -292,23 +303,23 @@ function ludo(){
    if(v<51&&!LUDO_SAFE.includes(abs(turn,v)))
     pos.forEach((pp,p)=>{if(p!==turn)pp.forEach((vv,tt)=>{
      if(vv>=0&&vv<51&&abs(p,vv)===abs(turn,v)){pos[p][tt]=-1;extra=true;captured=true;
-      msg=`💥 ${ps[turn]} ne ${ps[p]} ka pawn kaat diya! Ek aur turn`}})});
-   if(v>=56){extra=true;if(!captured)msg=`🏠 ${ps[turn]} ka pawn home! Ek aur turn`}
+      msg=`💥 ${ps[turn]} captured ${ps[p]}'s pawn! Another turn`}})});
+   if(v>=56){extra=true;if(!captured)msg=`🏠 ${ps[turn]}'s pawn is home! Another turn`}
    if(pos[turn].every(x=>x>=56)&&!ranks.includes(turn)){
     ranks.push(turn);msg=`🏆 ${ps[turn]} #${ranks.length} finish!`;
     if(turn===0||active().length<=1){endGame();return}
     extra=false;
    }
    dice=0;
-   if(!captured&&v<56)msg=extra?`${ps[turn]} ko ek aur turn — dice tap karo`:'';
+   if(!captured&&v<56)msg=extra?`${ps[turn]} gets another turn — tap the dice`:'';
    render();
-   if(extra){if(turn!==0)later(roll,800);else msg='Tumhari phir turn — dice tap karo 🎲',render()}
+   if(extra){if(turn!==0)later(roll,800);else msg='Your turn again — tap the dice 🎲',render()}
    else nextTurn(true);
   }
   function nextTurn(fromMove){
    dice=0;sixStreak=0;
    do{turn=(turn+1)%ps.length}while(ranks.includes(turn));
-   msg=turn===0?'Tumhari turn — dice tap karo 🎲':ps[turn]+' ki turn…';
+   msg=turn===0?'Your turn — tap the dice 🎲':ps[turn]+'\'s turn…';
    render();
    if(turn!==0)later(roll,850);
   }
@@ -332,9 +343,9 @@ function ludo(){
 function fruit(){
  const ps=mode==='solo'?['You']:players();let pi=0,scores=ps.map(()=>0);
  function round(){
-  shell('🍉 Fruit Slice',mode==='solo'?'Beat AI Dost score in 45 seconds':`${ps[pi]} playing · ${pi+1}/${ps.length}`,`
+  shell('🍉 Fruit Slice',mode==='solo'?'Beat AI Friend score in 45 seconds':`${ps[pi]} playing · ${pi+1}/${ps.length}`,`
   <div class="g-score"><span class="g-pill on" id="fScore">Score 0</span><span class="g-pill" id="fTime">45s</span>${mode==='solo'?'<span class="g-pill" id="fAi">AI 0</span>':scores.map((s,i)=>`<span class="g-pill">${esc(ps[i])} ${s}</span>`).join('')}</div>
-  <canvas class="g-canvas" id="fCv"></canvas><p class="g-note">Swipe / drag to slice. <b>Fruit +10</b>, <b>bomb −30</b>. Jaldi-jaldi kaato toh combo!</p><div id="gEnd"></div>`);
+  <canvas class="g-canvas" id="fCv"></canvas><p class="g-note">Swipe / drag to slice. <b>Fruit +10</b>, <b>bomb −30</b>. Slice fast for combos!</p><div id="gEnd"></div>`);
   const cv=$('#fCv'),ctx=cv.getContext('2d');let W,H;function size(){W=cv.width=cv.clientWidth*devicePixelRatio;H=cv.height=cv.clientHeight*devicePixelRatio}size();
   let items=[],pops=[],score=0,ai=0,time=45,last=performance.now(),spawn=0,pointer=null,trail=[],combo=0,lastCut=0;
   const fruits=['🍉','🍎','🍊','🍓','🥝','🍍','🍇','🥭'];
@@ -350,7 +361,7 @@ function fruit(){
   every(()=>{time--;$('#fTime')&&($('#fTime').textContent=time+'s');
    if(mode==='solo'){ai+=rnd(15)+4;const a=$('#fAi');if(a)a.textContent='AI '+ai}
    if(time<=0){stopAll();scores[pi]=score;
-    if(mode==='solo'){$('#gEnd').innerHTML=score>=ai?winHtml('You',`You ${score} · AI ${ai}`):`<div class="g-card"><div class="g-big">AI Dost wins ${ai}–${score}</div><button class="g-btn primary" onclick="MudGames.hub()">Rematch</button></div>`}
+    if(mode==='solo'){$('#gEnd').innerHTML=score>=ai?winHtml('You',`You ${score} · AI ${ai}`):`<div class="g-card"><div class="g-big">AI Friend wins ${ai}–${score}</div><button class="g-btn primary" onclick="MudGames.hub()">Rematch</button></div>`}
     else if(pi<ps.length-1){pi++;round()}else{const w=ps[scores.indexOf(Math.max(...scores))];$('#gEnd').innerHTML=winHtml(w,ps.map((p,i)=>p+' '+scores[i]).join(' · '))}}
   },1000);
   function frame(now){const dt=Math.min(.033,(now-last)/1000);last=now;spawn-=dt;if(spawn<=0){add();if(Math.random()<.5)add();spawn=.55}
@@ -378,7 +389,7 @@ function uno(){
    <div class="g-setuptitle">SELECT PLAYERS</div>
    ${[2,3,4].map(n=>`<button class="g-opt ${count===n?'on':''}" data-n="${n}"><span class="g-radio">${count===n?'✓':''}</span> ${n} PLAYERS <small>You + ${n-1} Bot${n>2?'s':''}</small></button>`).join('')}
    <button class="g-btn g-next" id="uPlay">▶ PLAY</button>
-   <p class="g-note" style="text-align:center">Rules: colour/number match · Skip ⊘ · Reverse ⇄ (2P me Skip) · +2 · Wild · Wild +4 · 1 card bache toh <b>UNO!</b> dabana, warna +2 penalty</p>
+   <p class="g-note" style="text-align:center">Rules: colour/number match · Skip ⊘ · Reverse ⇄ (acts as Skip with 2 players) · +2 · Wild · Wild +4 · when 1 card is left, tap <b>UNO!</b> or take a +2 penalty</p>
   </div>`);
   $$('.g-opt').forEach(b=>b.onclick=()=>{count=+b.dataset.n;setup()});
   $('#uPlay').onclick=play;
@@ -386,7 +397,7 @@ function uno(){
  function play(){
   const ps=['You',...Array.from({length:count-1},(_,i)=>'Bot '+(i+1))];
   const cols=['red','yellow','green','blue'];
-  let deck=[],hands=ps.map(()=>[]),top=null,turn=0,dir=1,msg='Tumhari turn!',
+  let deck=[],hands=ps.map(()=>[]),top=null,prevTop=null,turn=0,dir=1,msg='Your turn!',
       wildPick=-1,drewIdx=-1,unoWindow=false,over=false,pendingSteps=0;
   function build(){deck=[];
    cols.forEach(c=>{for(let n=0;n<=9;n++)deck.push({c,v:String(n)});
@@ -402,32 +413,32 @@ function uno(){
    const extra=unoWindow?`<button class="g-unobtn" id="uUno">UNO!</button>`:'';
    shell('🃏 Uno-type Cards',ps.join(' vs '),`
    ${unoTable({ps,counts:hands.map(h=>h.length),turn,dir,top,hand:hands[0],
-     playable,my:0,msg,canDraw:turn===0&&drewIdx<0&&!over,extraHtml:extra})}
+     playable,my:0,msg,prev:prevTop,canDraw:turn===0&&drewIdx<0&&!over,extraHtml:extra})}
    ${drewIdx>=0&&turn===0?`<div class="g-row" style="justify-content:center">
-     <span class="g-pill on">Uthaya hua card chal sakta hai toh tap karo</span>
+     <span class="g-pill on">Tap the picked card if it can be played</span>
      <button class="g-btn dark" id="uPass">Pass ➜</button></div>`:''}
    <div id="uWild"></div><div id="gEnd"></div>`);
    $$('.g-uhandfan .g-ucard').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;
     if(hands[0][i].c==='wild'){wildPick=i;
-     $('#uWild').innerHTML=`<div class="g-wildoverlay"><p class="g-msg" style="color:#fff">Colour chuno:</p>
+     $('#uWild').innerHTML=`<div class="g-wildoverlay"><p class="g-msg" style="color:#fff">Choose a colour:</p>
       <div class="g-uwildpick">${cols.map(c=>`<button data-col="${c}" style="background:${{red:'#e03131',yellow:'#f5b301',green:'#2f9e44',blue:'#1971c2'}[c]}" aria-label="${c}"></button>`).join('')}</div></div>`;
      $$('#uWild [data-col]').forEach(x=>x.onclick=()=>playCard(wildPick,x.dataset.col))}
     else playCard(i)});
    const dr=$('#uDrawPile');if(dr)dr.onclick=drawTurn;
-   const ps2=$('#uPass');if(ps2)ps2.onclick=()=>{drewIdx=-1;msg='Tumne pass kiya';advance(1)};
-   const ub=$('#uUno');if(ub)ub.onclick=()=>{unoWindow=false;msg='🔥 UNO! Bol diya!';render();if(pendingSteps)later(()=>advance(pendingSteps),500)};
+   const ps2=$('#uPass');if(ps2)ps2.onclick=()=>{drewIdx=-1;msg='You passed';advance(1)};
+   const ub=$('#uUno');if(ub)ub.onclick=()=>{unoWindow=false;msg='🔥 UNO! Called it!';render();if(pendingSteps)later(()=>advance(pendingSteps),500)};
   }
   function drawCards(p,n){for(let i=0;i<n;i++){if(!deck.length)build();hands[p].push(deck.pop())}}
   function drawTurn(){
    if(turn!==0||drewIdx>=0||over)return;
    drawCards(0,1);drewIdx=hands[0].length-1;
-   if(canPlay(hands[0][drewIdx])){msg='Uthaya card chal sakta hai — khelo ya Pass karo';render()}
-   else{msg='Uthaya card nahi chala — turn gaya';drewIdx=-1;render();later(()=>advance(1),900)}
+   if(canPlay(hands[0][drewIdx])){msg='The picked card can be played — play it or Pass';render()}
+   else{msg='The picked card does not work — turn over';drewIdx=-1;render();later(()=>advance(1),900)}
   }
   function advance(steps){
    if(over)return;
    turn=(turn+dir*steps+ps.length*2)%ps.length;drewIdx=-1;
-   msg=turn===0?'Tumhari turn!':ps[turn]+' soch raha hai…';
+   msg=turn===0?'Your turn!':ps[turn]+' is thinking…';
    render();
    if(turn!==0)later(aiTurn,1000);
   }
@@ -435,12 +446,12 @@ function uno(){
    const card=hands[turn].splice(i,1)[0];drewIdx=-1;
    const wasWild=card.c==='wild';
    if(wasWild){card.c=color||pick(cols);msg=(turn===0?'Wild!':ps[turn]+' Wild!')+' Colour is '+card.c}
-   top=card;
+   prevTop=top;top=card;
    if(!hands[turn].length){over=true;render();
     const pts=hands.reduce((s,h,p)=>p===turn?s:s+h.reduce((a,c)=>a+cardPts(c),0),0);
     $('#gEnd').innerHTML=turn===0?winHtml('You','Score '+pts+' points · '+ps.map((p,p2)=>p+' '+hands[p2].length+' cards').join(' · '))
      :`<div class="g-card" style="text-align:center"><div class="g-big">🏆 ${esc(ps[turn])} wins</div>
-       <p class="g-msg">${esc(ps[turn])} ko ${pts} points mile</p>
+       <p class="g-msg">${esc(ps[turn])} gets ${pts} points</p>
        <button class="g-btn primary" onclick="MudGames.hub()">Rematch</button></div>`;
     return}
    let steps=1,penalty=0;
@@ -450,15 +461,15 @@ function uno(){
    if(card.v==='+4')penalty=4;
    if(penalty){const nxt=(turn+dir+ps.length)%ps.length;
     drawCards(nxt,penalty);steps=2;
-    msg=(card.v==='+4'?'Wild +4! ':'+2! ')+ps[nxt]+' ko '+penalty+' cards uthane pade'}
+    msg=(card.v==='+4'?'Wild +4! ':'+2! ')+ps[nxt]+' must pick up '+penalty+' cards'}
    // UNO call window
    if(hands[turn].length===1){
-    if(turn===0){unoWindow=true;msg='⚡ Ek card bacha — jaldi UNO! dabao!';
+    if(turn===0){unoWindow=true;msg='⚡ One card left — tap UNO! quickly!';
      const who=turn;
      later(()=>{if(unoWindow&&!over){unoWindow=false;drawCards(who,2);
-       msg='😱 UNO bolna bhool gaye! +2 penalty';render()}},3200);
+       msg='😱 You forgot to call UNO! +2 penalty';render()}},3200);
     }else if(Math.random()<.85)msg='🔥 '+ps[turn]+' says UNO!';
-    else{drawCards(turn,2);msg='😂 '+ps[turn]+' UNO bolna bhool gaya — +2 penalty'}
+    else{drawCards(turn,2);msg='😂 '+ps[turn]+' forgot to call UNO — +2 penalty'}
    }
    render();
    if(unoWindow){pendingSteps=steps;
@@ -470,9 +481,9 @@ function uno(){
    const hand=hands[turn],idxs=hand.map((c,i)=>canPlay(c)?i:-1).filter(i=>i>=0);
    if(!idxs.length){drawCards(turn,1);
     const di=hand.length-1;
-    if(canPlay(hand[di])){msg=ps[turn]+' ne card uthaya aur chal diya';render();
+    if(canPlay(hand[di])){msg=ps[turn]+' picked a card and played it';render();
      later(()=>aiPlay(di),700)}
-    else{msg=ps[turn]+' ne card uthaya, nahi chala';render();later(()=>advance(1),900)}
+    else{msg=ps[turn]+' picked a card, it did not work';render();later(()=>advance(1),900)}
     return}
    idxs.sort((a,b)=>score(hand[b])-score(hand[a]));
    const i=Math.random()<.12?pick(idxs):idxs[0];
@@ -493,7 +504,7 @@ function uno(){
 
 /* ---------- PENALTY SHOOTOUT (aim, shoot, keeper dives) ---------- */
 function penalty(){
- const ps=mode==='solo'?['You','AI Dost']:players();let pi=0,scores=ps.map(()=>0);
+ const ps=mode==='solo'?['You','AI Friend']:players();let pi=0,scores=ps.map(()=>0);
  function round(){
   let shots=0,goals=0,phase='shoot',locked=false,aim={x:82,y:18},keeperZone=null,ball=null,result='',msg='';
   const zoneOf=a=>{const col=a.x<34?0:a.x<67?1:2,row=a.y<34?0:a.y<67?1:2;return row*3+col};
@@ -502,7 +513,7 @@ function penalty(){
    shell('⚽ Penalty Shootout',mode==='solo'?'5 shots, then 5 saves vs AI':`${ps[pi]} shooting · ${pi+1}/${ps.length}`,`
    <div class="g-score"><span class="g-pill on">${esc(ps[pi])} goals ${mode==='solo'&&phase==='save'?scores[0]:goals}</span><span class="g-pill">${phase==='shoot'?'Shot':'Save'} ${Math.min(shots+1,5)}/5</span>${mode==='solo'?`<span class="g-pill">AI ${phase==='save'?goals:scores[1]||0}</span>`:scores.map((s,i)=>`<span class="g-pill">${esc(ps[i])} ${s}</span>`).join('')}</div>
    ${penaltyScene({keeperZone,ball:ball||{x:50,y:90,shot:false},aim:locked?null:aim,result})}
-   <p class="g-msg" style="text-align:center">${esc(msg||(phase==='shoot'?'Goal pe drag karke aim karo, phir SHOOT dabao 🎯':'Keeper ko drag karo jahan AI shoot karega, phir READY dabao 🧤'))}</p>
+   <p class="g-msg" style="text-align:center">${esc(msg||(phase==='shoot'?'Drag on the goal to aim, then tap SHOOT 🎯':'Drag the keeper where you think AI will shoot, then tap READY 🧤'))}</p>
    <div class="g-row" style="justify-content:center"><button class="g-btn primary" id="pShoot" ${locked?'disabled':''} style="font-size:18px;padding:15px 34px">${phase==='shoot'?'⚽ SHOOT!':'🧤 READY!'}</button></div>
    <div id="gEnd"></div>`);
    const pitch=$('#pPitch');
@@ -525,7 +536,7 @@ function penalty(){
     if(!saved)goals++;shots++;result=saved?'🧤 SAVED!':'⚽ GOAL!';msg=result;
     render();
     later(()=>{keeperZone=null;ball=null;result='';locked=false;
-     if(shots>=5){if(mode==='solo'){phase='save';shots=0;scores[0]=goals;goals=0;aim={x:50,y:50};keeperZone=4;msg='Ab tum keeper ho! AI shoot karega 🧤'}
+     if(shots>=5){if(mode==='solo'){phase='save';shots=0;scores[0]=goals;goals=0;aim={x:50,y:50};keeperZone=4;msg='Now you are the keeper! AI will shoot 🧤'}
       else{finish();return}}
      render()},1500);
    }else{
@@ -538,7 +549,7 @@ function penalty(){
      if(shots>=5){scores[1]=goals;locked=true;render();
       $('#gEnd').innerHTML=scores[0]>scores[1]?winHtml('You',`You ${scores[0]} · AI ${scores[1]}`)
        :scores[0]===scores[1]?`<div class="g-card"><div class="g-big">🤝 Draw ${scores[0]}–${scores[1]}</div><button class="g-btn primary" onclick="MudGames.hub()">Rematch</button></div>`
-       :`<div class="g-card"><div class="g-big">AI Dost wins ${scores[1]}–${scores[0]}</div><button class="g-btn primary" onclick="MudGames.hub()">Rematch</button></div>`;return}
+       :`<div class="g-card"><div class="g-big">AI Friend wins ${scores[1]}–${scores[0]}</div><button class="g-btn primary" onclick="MudGames.hub()">Rematch</button></div>`;return}
      keeperZone=4;render()},1500);
    }
   }
@@ -597,11 +608,11 @@ function draw(){
  function round(){
   const drawer=roundN%ps.length,[word,cat]=pick(DRAW_WORDS);
   shell('✏️ Draw & Guess',`Round ${roundN+1} · ${ps[drawer]} draws`,`
-  <div class="g-card" style="text-align:center"><p class="g-msg">📱 Pass phone to <b>${esc(ps[drawer])}</b>. Others look away!<br><span class="g-note">🤖 AI word dega, host nahi.</span></p>
+  <div class="g-card" style="text-align:center"><p class="g-msg">📱 Pass phone to <b>${esc(ps[drawer])}</b>. Others look away!<br><span class="g-note">🤖 AI gives the word, not the host.</span></p>
   <button class="g-btn primary" id="dShow">I am ${esc(ps[drawer])} — AI word dikhao</button></div>`);
   $('#dShow').onclick=()=>{
    shell('✏️ Draw & Guess',`${ps[drawer]} is drawing`,`
-   <div class="g-wordbanner">🤖 AI ne word diya · ${esc(cat)}<br><b>${esc(word)}</b></div>
+   <div class="g-wordbanner">🤖 AI gave the word · ${esc(cat)}<br><b>${esc(word)}</b></div>
    <div class="g-score"><span class="g-pill on" id="dTime">60s</span></div>
    <canvas class="g-canvas g-draw" id="dCv"></canvas>
    <div class="g-row"><button class="g-btn" id="dClear">Clear</button><button class="g-btn primary" id="dDone">Done — pass to guessers</button></div>`);
@@ -628,7 +639,7 @@ function draw(){
      if(g===word){scores[drawer]+=50;scores[(drawer+1)%ps.length]+=50;
       $('#gEnd').innerHTML=`<div class="g-card"><div class="g-big">✅ Correct! ${esc(word)}</div><p>${ps.map((p,i)=>esc(p)+' '+scores[i]).join(' · ')}</p><button class="g-btn primary" id="dNext">Next round</button></div>`;
       $('#dNext').onclick=next}
-     else{tries--;$('#dMsg').textContent=tries>0?`Nope! ${tries} tries left · Hint: ${word[0].toUpperCase()} se shuru hota hai`:`Out of tries — it was ${word}`;
+     else{tries--;$('#dMsg').textContent=tries>0?`Nope! ${tries} tries left · Hint: ${word[0].toUpperCase()} is the first letter`:`Out of tries — it was ${word}`;
       if(!tries){$('#gEnd').innerHTML='<button class="g-btn primary" id="dNext2">Next round</button>';$('#dNext2').onclick=next}}};
    }
   };
@@ -642,16 +653,16 @@ function drawSolo(){
  tree:[[[.5,.85],[.5,.55]],[[.5,.2],[.3,.5],[.7,.5],[.5,.2]]],boat:[[[.25,.65],[.75,.65],[.65,.8],[.35,.8],[.25,.65]],[[.5,.65],[.5,.3],[.68,.55],[.5,.55]]],
  flower:[[[.5,.85],[.5,.5]],[[.5,.35],[.38,.25],[.5,.15],[.62,.25],[.5,.35]]],car:[[[.2,.65],[.25,.5],[.4,.5],[.45,.38],[.62,.38],[.68,.5],[.82,.55],[.82,.65]]],
  umbrella:[[[.2,.45],[.5,.2],[.8,.45]],[[.5,.45],[.5,.78],[.62,.78]]]};
- function endCheck(){if(roundN>=4){shell('✏️ Draw & Guess','Final',myScore>=aiScore?winHtml('You',`You ${myScore} · AI ${aiScore}`):`<div class="g-card"><div class="g-big">AI Dost wins ${aiScore}–${myScore}</div><button class="g-btn primary" onclick="MudGames.hub()">Rematch</button></div>`);return true}return false}
+ function endCheck(){if(roundN>=4){shell('✏️ Draw & Guess','Final',myScore>=aiScore?winHtml('You',`You ${myScore} · AI ${aiScore}`):`<div class="g-card"><div class="g-big">AI Friend wins ${aiScore}–${myScore}</div><button class="g-btn primary" onclick="MudGames.hub()">Rematch</button></div>`);return true}return false}
  function round(){
   if(endCheck())return;
   if(roundN%2===0){ // you draw, AI guesses
    const[word,cat]=pick(DRAW_WORDS);
-   shell('✏️ Draw & Guess vs AI',`Round ${roundN+1}/4 · Tum draw karo`,`
-   <div class="g-wordbanner">🤖 AI ne word diya · ${esc(cat)}<br><b>${esc(word)}</b></div>
+   shell('✏️ Draw & Guess vs AI',`Round ${roundN+1}/4 · You draw`,`
+   <div class="g-wordbanner">🤖 AI gave the word · ${esc(cat)}<br><b>${esc(word)}</b></div>
    <div class="g-score"><span class="g-pill on" id="dTime">45s</span><span class="g-pill">You ${myScore}</span><span class="g-pill">AI ${aiScore}</span></div>
    <canvas class="g-canvas g-draw" id="dCv"></canvas>
-   <div class="g-card" id="dChat"><b>🤖 AI guesses</b><p class="g-note">Drawing shuru karo…</p></div>
+   <div class="g-card" id="dChat"><b>🤖 AI guesses</b><p class="g-note">Start drawing…</p></div>
    <div class="g-row"><button class="g-btn" id="dClear">Clear</button></div>`);
    const cv=$('#dCv'),ctx=cv.getContext('2d');cv.width=cv.clientWidth*devicePixelRatio;cv.height=cv.clientHeight*devicePixelRatio;
    ctx.lineWidth=5*devicePixelRatio;ctx.lineCap='round';ctx.strokeStyle='#221610';
@@ -666,7 +677,7 @@ function drawSolo(){
     const elapsed=45-time;
     if(elapsed>0&&elapsed%7===0&&strokes>0){const chat=$('#dChat');
      const willGuess=strokes>=3&&Math.random()<.45; // more drawing = AI samjhega, fair race
-     if(chat)chat.innerHTML='<b>🤖 AI guesses</b>'+(willGuess?`<p class="g-msg">✅ "${esc(word)}"! AI ne guess kar liya!</p>`:`<p class="g-note">🤔 "${esc(pick(wrong.length?wrong:['kuch aur']))}"? …nahi, aur draw karo!</p>`);
+     if(chat)chat.innerHTML='<b>🤖 AI guesses</b>'+(willGuess?`<p class="g-msg">✅ "${esc(word)}"! AI guessed it!</p>`:`<p class="g-note">🤔 "${esc(pick(wrong.length?wrong:['something else']))}"? …no, keep drawing!</p>`);
      if(willGuess){done=true;stopAll();myScore+=30;aiScore+=20;
       later(()=>{roundN++;round()},1600);return}}
     if(time<=0){done=true;stopAll();aiScore+=10;
@@ -674,11 +685,11 @@ function drawSolo(){
      later(()=>{roundN++;round()},1800)}},1000);
   }else{ // AI draws, you guess
    const word=pick(Object.keys(templates));
-   shell('✏️ Draw & Guess vs AI',`Round ${roundN+1}/4 · AI draw kar raha hai`,`
+   shell('✏️ Draw & Guess vs AI',`Round ${roundN+1}/4 · AI is drawing`,`
    <p class="g-blanks">${word.replace(/[a-z]/gi,'_ ')}</p>
    <div class="g-score"><span class="g-pill on" id="dTime">45s</span><span class="g-pill">You ${myScore}</span><span class="g-pill">AI ${aiScore}</span></div>
    <canvas class="g-canvas g-draw" id="dCv"></canvas>
-   <div class="g-row"><input class="g-input" id="dGuess" placeholder="Guess likho" style="flex:1"><button class="g-btn primary" id="dCheck">Guess</button></div>
+   <div class="g-row"><input class="g-input" id="dGuess" placeholder="Type your guess" style="flex:1"><button class="g-btn primary" id="dCheck">Guess</button></div>
    <p class="g-msg" id="dMsg"></p>`);
    const cv=$('#dCv'),ctx=cv.getContext('2d');cv.width=cv.clientWidth*devicePixelRatio;cv.height=cv.clientHeight*devicePixelRatio;
    ctx.lineWidth=5*devicePixelRatio;ctx.lineCap='round';ctx.strokeStyle='#221610';
@@ -691,7 +702,7 @@ function drawSolo(){
     if(time<=0){done=true;stopAll();aiScore+=30;$('#dMsg').textContent='⏰ Time up! Word tha '+word;later(()=>{roundN++;round()},1800)}},1000);
    $('#dCheck').onclick=()=>{if(done)return;const g=$('#dGuess').value.trim().toLowerCase();
     if(g===word){done=true;stopAll();myScore+=50;$('#dMsg').textContent='✅ Correct! '+word;later(()=>{roundN++;round()},1500)}
-    else{tries--;$('#dMsg').textContent=tries>0?`Nope! ${tries} tries · Hint: ${word[0].toUpperCase()} se shuru`:'Out of tries — it was '+word;
+    else{tries--;$('#dMsg').textContent=tries>0?`Nope! ${tries} tries · Hint: ${word[0].toUpperCase()} is the first letter`:'Out of tries — it was '+word;
      if(!tries){done=true;stopAll();aiScore+=20;later(()=>{roundN++;round()},1800)}}};
   }
  }
@@ -710,11 +721,11 @@ function tambola(){
   const last=called[called.length-1];
   shell('🎟️ Tambola',mode==='table'?'All tables · one caller':'Caller draws, tap your numbers',`
   <div class="g-card"><div class="g-tbig">
-   <div><div class="g-note">Host ne number bola</div><div class="g-tnum-big">${last||'—'}</div></div>
+   <div><div class="g-note">Host called the number</div><div class="g-tnum-big">${last||'—'}</div></div>
    <div><button class="g-btn primary" id="tCall" ${called.length>=90?'disabled':''} style="font-size:17px;padding:15px 22px">📣 Call next number</button>
    <p class="g-note">${called.length}/90 numbers called</p></div></div>
   <div class="g-thist">${called.slice(-10).map((n,i,a)=>`<span class="${i===a.length-1?'last':''}">${n}</span>`).join('')||'<span>—</span>'}</div></div>
-  <p class="g-msg" style="text-align:center">${esc(msg||'First full house wins. Ticket pe number tap karke mark karo.')}</p>
+  <p class="g-msg" style="text-align:center">${esc(msg||'First full house wins. Tap numbers on your ticket to mark them.')}</p>
   ${ps.map((p,i)=>`<div class="g-card"><b>${esc(p)}</b> <span class="g-note">marked ${marked[i].size}/15</span>
    <div class="g-tambola">${tickets[i].flat().map(n=>n?`<button class="g-tnum ${marked[i].has(n)?'mark':''} ${n===last?'last':''}" data-p="${i}" data-n="${n}">${n}</button>`:'<span class="g-tnum blank"></span>').join('')}</div>
    <button class="g-btn" data-claim="${i}">Claim Full House</button></div>`).join('')}<div id="gEnd"></div>`);
@@ -733,8 +744,8 @@ function tambola(){
 /* ---------- TRUTH OR DARE CAFÉ EDITION ---------- */
 function tod(){
  const ps=players();let turn=0;
- const truths=['Sabse ajeeb khana jo tumne khaya?','Doston me sabse zyada khana kaun khata hai?','Last time bill se kab bhaage the?','Apni sabse embarrassing café moment batao','Ek dish jo tum kabhi order nahi karoge?','Phone me last food photo kya hai, dikhao','Sabse mehenga khana jo tumne khaya?','Agar café tumhara hota toh pehla rule kya hota?'];
- const dares=['Waiter ko thank you gaake bolo','Dish ka naam funny accent me bolo','Table pe sabke liye paani bharo','Best foodie pose me photo khicho','30 second me menu ki 10 dishes bolo','Apne dost ki acting karo','Bina bole order samjhao, sirf ishare se','Sabko ek-ek compliment do'];
+ const truths=['What is the strangest food you have ever eaten?','Who eats the most among your friends?','When did you last dodge the bill?','Tell us your most embarrassing café moment','Which dish would you never order?','Show the last food photo on your phone','What is the most expensive food you have eaten?','If this café were yours, what would be your first rule?'];
+ const dares=['Sing a thank-you to the waiter','Say a dish name in a funny accent','Pour water for everyone at the table','Strike your best foodie pose for a photo','Name 10 menu dishes in 30 seconds','Act like one of your friends','Explain your order without speaking, only gestures','Give everyone one compliment'];
  function render(prompt){
   shell('🔥 Truth or Dare','Café Edition · safe & funny',`
   <div class="g-card" style="text-align:center"><div class="g-big">🎯 ${esc(ps[turn])}</div>
@@ -753,18 +764,18 @@ function tod(){
 function quiz(){
  const ps=players();let turn=0,qi=0,scores=ps.map(()=>0);
  const qs=shuffle([
-  ['Coffee beans kis fruit se aate hain?',['Cherry','Berry','Nut','Seed pod'],0],
-  ['Pizza originally kis country ka hai?',['France','Italy','Spain','Greece'],1],
-  ['Sushi me main ingredient kya hai?',['Noodles','Bread','Rice','Potato'],2],
-  ['Chai me caffeine coffee se…?',['Zyada','Kam','Barabar','Zero'],1],
-  ['Croissant kis country se famous hai?',['Italy','Germany','France','Austria'],2],
-  ['Paneer kis se banta hai?',['Dahi','Doodh','Cream','Butter'],1],
-  ['World ki sabse zyada peeyi jaane wali drink (paani ke baad)?',['Coffee','Chai','Cola','Juice'],1],
-  ['Nachos kis cuisine se hai?',['Italian','Mexican','Thai','Japanese'],1],
-  ['Tiramisu me kaunsi flavour main hai?',['Chocolate','Coffee','Vanilla','Strawberry'],1],
-  ['Avocado ko aur kya kehte hain?',['Butter fruit','King fruit','Star fruit','Dragon fruit'],0],
-  ['Espresso shot me takreeban kitna ml hota hai?',['10ml','30ml','100ml','250ml'],1],
-  ['Biryani me khushboo ke liye kya dalta hai?',['Kesar','Cocoa','Vanilla','Coffee'],0]
+  ['Coffee beans come from which fruit?',['Cherry','Berry','Nut','Seed pod'],0],
+  ['Pizza originally comes from which country?',['France','Italy','Spain','Greece'],1],
+  ['What is the main ingredient in sushi?',['Noodles','Bread','Rice','Potato'],2],
+  ['Compared with coffee, tea has… caffeine?',['More','Less','The same','Zero'],1],
+  ['The croissant is famous from which country?',['Italy','Germany','France','Austria'],2],
+  ['Paneer is made from what?',['Curd','Milk','Cream','Butter'],1],
+  ['What is the most consumed drink in the world after water?',['Coffee','Tea','Cola','Juice'],1],
+  ['Nachos belong to which cuisine?',['Italian','Mexican','Thai','Japanese'],1],
+  ['What is the main flavour in tiramisu?',['Chocolate','Coffee','Vanilla','Strawberry'],1],
+  ['Avocado is also called what?',['Butter fruit','King fruit','Star fruit','Dragon fruit'],0],
+  ['About how many ml are in an espresso shot?',['10ml','30ml','100ml','250ml'],1],
+  ['What is added to biryani for fragrance?',['Saffron','Cocoa','Vanilla','Coffee'],0]
  ]).slice(0,10);
  function render(msg){
   if(qi>=qs.length){const w=ps[scores.indexOf(Math.max(...scores))];
@@ -778,7 +789,7 @@ function quiz(){
   $$('#gamesOverlay [data-a]').forEach(b=>b.onclick=()=>{
    const correct=+b.dataset.a===qs[qi][2];
    if(correct)scores[turn]+=10;
-   qi++;turn=(turn+1)%ps.length;render(correct?'✅ Correct! +10':'❌ Galat! Sahi jawab: '+qs[qi-1][1][qs[qi-1][2]])});
+   qi++;turn=(turn+1)%ps.length;render(correct?'✅ Correct! +10':'❌ Wrong! Correct answer: '+qs[qi-1][1][qs[qi-1][2]])});
  }
  render();
 }
