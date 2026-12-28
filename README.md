@@ -80,11 +80,20 @@ the **3D & AR** badge.
 `python3 -m http.server 8000` in this folder → http://localhost:8000 (demo mode).
 Full local API: `npx vercel dev` with a `.env.local` copied from `.env.example`.
 
-## Games v2 (Play button) — real multi-phone sync
+## Games v3 (Play button) — premium look + real multi-phone sync
 - `games.js` + `games.css` lazy-load only when a customer taps **🎮 Play**;
   menu/3D/order download nothing extra and do not lag.
 - Solo vs AI (local bot, offline after first load, balanced ~50-50):
-  Ludo, Fruit Slice, Uno-type Cards, Penalty Shootout, 2048.
+  Ludo (classic 15x15 board, coloured quadrants/pawns, star safe cells),
+  Fruit Slice (fruit +10, bomb -30, small floating score popups),
+  Uno-type Cards (table scene, opponents show card backs only, fanned hand,
+  Pick-a-card pile), Penalty Shootout (stadium, goal+net, visible keeper who
+  dives, drag-to-aim + trajectory), 2048, Draw & Guess vs AI.
+- Draw & Guess: the word is given by the system/AI from a large built-in
+  word list (categories), never by the host; drawer sees it clearly,
+  guessers see blanks + category, 60s timer, guesses sync live.
+- Tambola: host's called number shows BIG in the centre on every phone,
+  with last-10 history.
 - Friends + Table vs Table are REAL multi-phone sync: host creates a room
   code / invite link (`#play=CODE&mode=friends`), guests join from their own
   phones, player list, names, table numbers, game state, scores and the table

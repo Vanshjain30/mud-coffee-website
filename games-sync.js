@@ -1,11 +1,11 @@
-/* Mud Coffee Games v2 SYNC — real multi-phone rooms over MQTT-over-WebSocket.
+/* Mud Coffee Games v3 SYNC — real multi-phone rooms over MQTT-over-WebSocket.
    Loaded ONLY when Friends/Table tab is opened (menu + solo stay light/offline).
    Host-authoritative: host phone owns game state, guests send actions.
    Demo broker = public, no signup/payment. Anyone with room code can join/read,
    so never send secrets. Production step: Supabase Realtime + RLS (see README). */
 (function(){
 'use strict';
-const G=window.MudGames, esc=G._esc, $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const G=window.MudGames, esc=G._esc, VIZ=G._viz, $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const rnd=n=>Math.floor(Math.random()*n), pick=a=>a[rnd(a.length)], shuffle=a=>a.sort(()=>Math.random()-.5);
 const BROKERS=(window.MUD_BROKERS&&window.MUD_BROKERS.length)?window.MUD_BROKERS:['wss://broker.emqx.io:8084/mqtt','wss://mqtt.eclipseprojects.io/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
 const PREFIX='mudcoffee/games/v2/';
@@ -13,7 +13,7 @@ let me={id:localStorage.getItem('mudPlayerId')||'',name:localStorage.getItem('mu
 if(!me.id){me.id='p'+Math.random().toString(36).slice(2,10);localStorage.setItem('mudPlayerId',me.id)}
 let client=null,brokerIdx=0,connected=false,connecting=false;
 let room='',isHost=false,joined=false,hostOnline=true,state=null,HS=null,priv={},lastSeq=-1;
-let leftGame=false,seenActions=new Set(),fruitLocal=null,drawRoundKey='',statusMsg='',subscribedRoom='',connectCbs=[],willRoom='';
+let leftGame=false,penAim={x:82,y:18},seenActions=new Set(),fruitLocal=null,drawRoundKey='',statusMsg='',subscribedRoom='',connectCbs=[],willRoom='';
 function stopFruit(){if(fruitLocal){if(fruitLocal.tick)clearInterval(fruitLocal.tick);if(fruitLocal.raf)cancelAnimationFrame(fruitLocal.raf);fruitLocal=null}}
 const topic=()=>PREFIX+room;
 const mode=()=>G.getMode();
@@ -95,8 +95,14 @@ function broadcast(){if(!isHost||!HS)return;state=publicState();lastSeq=state.se
    const data={};
    if(HS.g&&HS.g.hands&&HS.g.hands[ei])data.hand=HS.g.hands[ei];
    if(HS.g&&HS.g.tickets&&HS.g.tickets[ei])data.ticket=HS.g.tickets[ei];
-   if(HS.g&&HS.game==='draw'&&HS.g.drawer===ei)data.word=HS.g.word;
+   if(HS.g&&HS.game==='draw'&&HS.g.drawer===ei){data.word=HS.g.word;data.cat=HS.g.cat}
+   if(p.id===me.id)priv=data;
    client.publish(topic()+'/private/'+p.id,JSON.stringify(data),{qos:1})})}
+ else{const ei=entities(HS).findIndex(e=>e.members.includes(me.id));const data={};
+  if(HS.g&&HS.g.hands&&HS.g.hands[ei])data.hand=HS.g.hands[ei];
+  if(HS.g&&HS.g.tickets&&HS.g.tickets[ei])data.ticket=HS.g.tickets[ei];
+  if(HS.g&&HS.game==='draw'&&HS.g.drawer===ei){data.word=HS.g.word;data.cat=HS.g.cat}
+  priv=data}
  render()}
 function onState(msg){
  if(msg.room!==room)return;
@@ -207,7 +213,7 @@ function render(){
 }
 
 /* ---------------- Game setup (host) ---------------- */
-const WORDS=['pizza','coffee cup','elephant','bicycle','birthday cake','guitar','umbrella','train','banana','house','fish','car','flower','rocket','dog','ice cream','book','phone','tree','boat'];
+const WORDS=VIZ.DRAW_WORDS; // [word,category] — AI/system deta hai, host nahi
 const TRUTHS=['Sabse ajeeb khana jo tumne khaya?','Doston me sabse zyada khana kaun khata hai?','Last time bill se kab bhaage the?','Apni sabse embarrassing café moment batao','Ek dish jo tum kabhi order nahi karoge?','Phone me last food photo kya hai, dikhao','Sabse mehenga khana jo tumne khaya?','Agar café tumhara hota toh pehla rule kya hota?'];
 const DARES=['Waiter ko thank you gaake bolo','Dish ka naam funny accent me bolo','Table pe sabke liye paani bharo','Best foodie pose me photo khicho','30 second me menu ki 10 dishes bolo','Apne dost ki acting karo','Bina bole order samjhao, sirf ishare se','Sabko ek-ek compliment do'];
 const QUIZ=[['Coffee beans kis fruit se aate hain?',['Cherry','Berry','Nut','Seed pod'],0],['Pizza originally kis country ka hai?',['France','Italy','Spain','Greece'],1],['Sushi me main ingredient kya hai?',['Noodles','Bread','Rice','Potato'],2],['Chai me caffeine coffee se…?',['Zyada','Kam','Barabar','Zero'],1],['Croissant kis country se famous hai?',['Italy','Germany','France','Austria'],2],['Paneer kis se banta hai?',['Dahi','Doodh','Cream','Butter'],1],['World ki sabse zyada peeyi jaane wali drink (paani ke baad)?',['Coffee','Chai','Cola','Juice'],1],['Nachos kis cuisine se hai?',['Italian','Mexican','Thai','Japanese'],1],['Tiramisu me kaunsi flavour main hai?',['Chocolate','Coffee','Vanilla','Strawberry'],1],['Avocado ko aur kya kehte hain?',['Butter fruit','King fruit','Star fruit','Dragon fruit'],0],['Espresso shot me takreeban kitna ml hota hai?',['10ml','30ml','100ml','250ml'],1],['Biryani me khushboo ke liye kya dalta hai?',['Kesar','Cocoa','Vanilla','Coffee'],0]];
@@ -227,12 +233,12 @@ function startGame(id){
   g.hands=ents.slice(0,4).map(()=>Array.from({length:7},()=>g.deck.pop()));
   g.top=g.deck.pop();while(g.top.c==='wild'){g.deck.unshift(g.top);g.top=g.deck.pop()}
   g.turn=0;g.dir=1;g.msg=entLabel(HS,0)+' to play'}
- if(id==='draw'){g.drawer=0;g.round=0;g.word=pick(WORDS);g.strokes=[];g.chat=[];g.msg=entLabel(HS,0)+' drawing hai'}
+ if(id==='draw'){g.drawer=0;g.round=0;const w=pick(WORDS);g.word=w[0];g.cat=w[1];g.blanks=w[0].replace(/[a-z]/gi,'_ ');g.endsAt=Date.now()+60000;g.strokes=[];g.chat=[];g.msg='🤖 AI ne word diya · '+entLabel(HS,0)+' drawing hai'}
  if(id==='tambola'){g.called=[];g.marked=ents.map(()=>[]);g.tickets=ents.map(()=>{const rows=[Array(9).fill(0),Array(9).fill(0),Array(9).fill(0)];
    for(let r=0;r<3;r++)shuffle([0,1,2,3,4,5,6,7,8]).slice(0,5).forEach(c=>{let n;do{n=c===8?80+rnd(11):c*10+1+rnd(10)}while(rows.flat().includes(n));rows[r][c]=n});return rows});
   g.msg='Host number call karega'}
  if(id==='tod'){g.turn=0;g.prompt='';g.msg=entLabel(HS,0)+' — Truth ya Dare?'}
- if(id==='penalty'){g.turn=0;g.shots=0;g.goals=0;g.msg=entLabel(HS,0)+' shooting'}
+ if(id==='penalty'){g.turn=0;g.shots=0;g.goals=0;g.last=null;g.msg=entLabel(HS,0)+' shooting — aim karke SHOOT karo'}
  if(id==='fruit'){g.scores={};g.finished={};g.startsAt=Date.now()+3000;g.msg='3 second me start!'}
  if(id==='quiz'){const qs=shuffle([...QUIZ]).slice(0,10);g.qs=qs.map(q=>({q:q[0],opts:q[1]}));g.answers=qs.map(q=>q[2]);g.qi=0;g.turn=0;g.msg=entLabel(HS,0)+' to answer'}
  HS.g=g;HS.msg='';broadcast();
@@ -253,13 +259,14 @@ function gameAction(a,p){
  if(HS.game==='ludo'){
   if(ei!==g.turn||g.winner)return;
   if(a.type==='roll'&&!g.dice){g.dice=1+rnd(6);
-   const mv=g.pos[ei].map((v,t)=>({v,t})).filter(({v})=>v<28&&(v>=0||g.dice===6)&&v+g.dice<=28);
+   const mv=g.pos[ei].map((v,t)=>({v,t})).filter(({v})=>v<56&&(v>=0||g.dice===6)&&v+g.dice<=56);
    if(!mv.length){g.msg=label+' rolled '+g.dice+' — no move';const d=g.dice;g.dice=0;g.turn=(g.turn+1)%g.pos.length;broadcast();return}
    g.msg=label+' rolled '+g.dice+' — token tap karo';broadcast()}
-  if(a.type==='move'&&g.dice){const t=a.token;if(t!==0&&t!==1)return;let v=g.pos[ei][t];if(v>=28||(v<0&&g.dice!==6)||v+g.dice>28)return;
+  if(a.type==='move'&&g.dice){const t=a.token;if(t!==0&&t!==1)return;let v=g.pos[ei][t];if(v>=56||(v<0&&g.dice!==6)||v+g.dice>56)return;
    v=v<0?0:v+g.dice;g.pos[ei][t]=v;let extra=g.dice===6;
-   if(v<28){const dc=(v+ei*7)%28;if(dc%7!==0)g.pos.forEach((pp,pi)=>{if(pi!==ei)pp.forEach((vv,tt)=>{if(vv>=0&&vv<28&&(vv+pi*7)%28===dc){g.pos[pi][tt]=-1;extra=true;g.msg=label+' ne '+entLabel(HS,pi)+' ko capture kiya!'}})})}
-   if(g.pos[ei].every(x=>x>=28)){award(g,label);g.msg=label+' wins Ludo!'}
+   const abs=(pp,vv)=>(vv+[0,13,26,39][pp])%52,SAFE=[0,8,13,21,26,34,39,47];
+   if(v<51&&!SAFE.includes(abs(ei,v)))g.pos.forEach((pp,pi)=>{if(pi!==ei)pp.forEach((vv,tt)=>{if(vv>=0&&vv<51&&abs(pi,vv)===abs(ei,v)){g.pos[pi][tt]=-1;extra=true;g.msg=label+' ne '+entLabel(HS,pi)+' ko capture kiya! 💥'}})});
+   if(g.pos[ei].every(x=>x>=56)){award(g,label);g.msg=label+' wins Ludo!'}
    else if(!extra){g.turn=(g.turn+1)%g.pos.length;g.msg=entLabel(HS,g.turn)+' to roll'}
    else g.msg=label+' ko ek aur turn';
    g.dice=0;broadcast()}
@@ -290,11 +297,17 @@ function gameAction(a,p){
    const correct=text.trim().toLowerCase()===g.word;
    g.chat.push({from:p.name,text,correct});if(g.chat.length>40)g.chat=g.chat.slice(-40);
    if(correct){g.scores[ei]+=50;g.scores[g.drawer]+=50;g.msg='✅ '+p.name+' ne guess kiya: '+g.word;
-    g.round++;g.drawer=g.round%ents.length;g.word=pick(WORDS);g.strokes=[];
-    if(g.round>=ents.length*2){const w=g.scores.indexOf(Math.max(...g.scores));award(g,entLabel(HS,w));g.msg=entLabel(HS,w)+' wins Draw & Guess!'}
-    else g.msg+=' · Ab '+entLabel(HS,g.drawer)+' drawing'}
+    g.round++;g.drawer=g.round%ents.length;const w=pick(WORDS);g.word=w[0];g.cat=w[1];g.blanks=w[0].replace(/[a-z]/gi,'_ ');g.endsAt=Date.now()+60000;g.strokes=[];
+    if(g.round>=ents.length*2){const wi=g.scores.indexOf(Math.max(...g.scores));award(g,entLabel(HS,wi));g.msg=entLabel(HS,wi)+' wins Draw & Guess!'}
+    else g.msg+=' · 🤖 AI ne naya word diya, ab '+entLabel(HS,g.drawer)+' drawing'}
    broadcast()}
  }
+ if(HS.game==='draw'&&a.type==='drawTimeout'&&p.id===HS.hostId&&!g.winner&&Date.now()>=(g.endsAt||0)-1500){
+  g.msg='⏰ Time up! Word tha: '+g.word;g.round++;g.drawer=g.round%ents.length;
+  const w=pick(WORDS);g.word=w[0];g.cat=w[1];g.blanks=w[0].replace(/[a-z]/gi,'_ ');g.endsAt=Date.now()+60000;g.strokes=[];
+  if(g.round>=ents.length*2){const wi=g.scores.indexOf(Math.max(...g.scores));award(g,entLabel(HS,wi));g.msg=entLabel(HS,wi)+' wins Draw & Guess!'}
+  else g.msg+=' · 🤖 AI ne naya word diya, ab '+entLabel(HS,g.drawer)+' drawing';
+  broadcast();return}
  if(HS.game==='tambola'){
   if(a.type==='call'&&p.id===HS.hostId&&g.called.length<90){let n;do{n=1+rnd(90)}while(g.called.includes(n));
    g.called.push(n);g.msg='Number '+n+'!';broadcast()}
@@ -312,17 +325,20 @@ function gameAction(a,p){
  }
  if(HS.game==='penalty'){
   if(ei!==g.turn||a.type!=='kick'||g.winner)return;
-  const z=a.zone;if(!Number.isInteger(z)||z<0||z>8)return;const corner=[0,2,6,8].includes(z),edge=[1,3,5,7].includes(z);
+  const z=a.zone;if(!Number.isInteger(z)||z<0||z>8)return;const edge=[1,3,5,7].includes(z);
   const saved=Math.random()<(z===4?.8:edge?.55:.42);
-  if(!saved)g.goals++;g.shots++;g.msg=saved?'🧤 Saved!':'⚽ GOAL! '+label;
+  const keeper=saved?z:pick([0,1,2,3,4,5,6,7,8].filter(k=>k!==z));
+  const aimX=Math.max(4,Math.min(96,+a.aimX||18+(z%3)*32)),aimY=Math.max(6,Math.min(94,+a.aimY||16+Math.floor(z/3)*22));
+  g.last={zone:z,keeper,saved,aimX,aimY,by:label,ts:Date.now()};
+  if(!saved)g.goals++;g.shots++;g.msg=saved?'🧤 SAVED! Keeper ne roka':'⚽ GOAL! '+label;
   if(g.shots>=5){g.scores[ei]=g.goals;g.goals=0;g.shots=0;
    if(g.turn>=ents.length-1){const w=g.scores.indexOf(Math.max(...g.scores));award(g,entLabel(HS,w));g.msg=entLabel(HS,w)+' wins Penalty!'}
-   else{g.turn++;g.msg=entLabel(HS,g.turn)+' shooting'}}
+   else{g.turn++;g.msg+=' · Ab '+entLabel(HS,g.turn)+' shooting'}}
   broadcast();
  }
  if(HS.game==='fruit'){
-  if(a.type==='fruitScore'){g.scores[p.id]=Math.max(0,Math.min(9999,a.score|0));broadcast()}
-  if(a.type==='fruitDone'){g.scores[p.id]=Math.max(0,Math.min(9999,a.score|0));g.finished[p.id]=true;
+  if(a.type==='fruitScore'){g.scores[p.id]=Math.max(-999,Math.min(9999,a.score|0));broadcast()}
+  if(a.type==='fruitDone'){g.scores[p.id]=Math.max(-999,Math.min(9999,a.score|0));g.finished[p.id]=true;
    checkFruitFinish();broadcast()}
  }
  if(HS.game==='quiz'){
@@ -360,30 +376,27 @@ function renderGame(){
  if(game==='fruit'&&!g.winner){renderFruit(g,ents);return}
  let body='';
  if(game==='ludo'){
-  const cols=['🔴','🔵','🟢','🟡'];
-  const cellPos=(p,t)=>{const v=g.pos[p][t];return v<0?-1:(v>=28?99:(v+p*7)%28)};
-  body=pills(ents.slice(0,4).map((e,i)=>`<span class="g-pill ${g.turn===i?'on':''}">${cols[i]} ${esc(e.label)} · home ${g.pos[i].filter(v=>v>=28).length}/2</span>`))
-  +`<div class="g-board">${Array.from({length:28},(_,c)=>{let s='';g.pos.forEach((pp,p)=>pp.forEach((_,t)=>{if(cellPos(p,t)===c)s+=`<span class="g-token" data-p="${p}" data-t="${t}">${cols[p]}</span>`}));return `<div class="g-cell ${c%7===0?'safe':''}">${s||'·'}</div>`}).join('')}<div class="g-cell home">🏠</div></div>
-  <div class="g-row">${ents.slice(0,4).map((e,i)=>`<span class="g-pill">Base ${cols[i]} ${g.pos[i].map((v,t)=>v<0?`<button class="g-token-btn" data-p="${i}" data-t="${t}">${cols[i]}</button>`:'').join('')||'—'}</span>`).join('')}</div>
-  <div class="g-row" style="align-items:center"><span class="g-dice">${g.dice?'⚀⚁⚂⚃⚄⚅'[g.dice-1]:'🎲'}</span>
-  <button class="g-btn primary" id="sRoll" ${ei===g.turn&&!g.dice&&!g.winner?'':'disabled'}>Roll dice</button>
-  <span class="g-msg">${esc(g.msg||'')}</span></div>`+winnerHtml(g);
+  const movable=g.dice&&ei===g.turn?new Set(g.pos[ei].map((v,t)=>({v,t})).filter(({v})=>v<56&&(v>=0||g.dice===6)&&v+g.dice<=56).map(({t})=>ei+'-'+t)):new Set();
+  body=`<div class="g-legend">${ents.slice(0,4).map((e,i)=>`<span class="g-pill ${g.turn===i?'on':''}"><i style="background:${VIZ.LUDO_HEX[VIZ.LUDO_COLS[i]]}"></i>${esc(e.label)} · home ${g.pos[i].filter(v=>v>=56).length}/2</span>`).join('')}</div>`
+  +VIZ.ludoBoard(g.pos,g.turn,movable)
+  +`<div class="g-row" style="align-items:center;justify-content:center">${VIZ.diceFace(g.dice)}
+  <button class="g-btn primary" id="sRoll" ${ei===g.turn&&!g.dice&&!g.winner?'':'disabled'} style="font-size:17px;padding:14px 24px">🎲 Roll dice</button>
+  <span class="g-msg">${esc(g.msg||'')}</span></div>
+  <p class="g-note" style="text-align:center">6 aaye toh pawn bahar · chamakta pawn tap karo · ★ safe cell</p>`+winnerHtml(g);
   shellSync(TITLES[game],body);
   const r=$('#sRoll');if(r)r.onclick=()=>sendAction({type:'roll'});
-  $$('.g-token,.g-token-btn').forEach(el=>el.onclick=()=>{if(g.dice&&+el.dataset.p===ei&&ei===g.turn)sendAction({type:'move',token:+el.dataset.t})});
+  $$('.g-pawn.movable').forEach(el=>el.onclick=()=>sendAction({type:'move',token:+el.dataset.t}));
  }
  if(game==='uno'){
   const hand=priv.hand||[],can=c=>c.c==='wild'||c.c===g.top.c||c.v===g.top.v;
-  body=pills(ents.slice(0,4).map((e,i)=>`<span class="g-pill ${g.turn===i?'on':''}">${esc(e.label)} · ${g.handCounts?g.handCounts[i]:'?'} cards</span>`))
-  +`<div class="g-row" style="align-items:center"><span>Top card</span><button class="g-uno ${esc(g.top.c)}">${esc(g.top.v)}</button>
-  <button class="g-btn" id="sDraw" ${ei===g.turn&&!g.winner?'':'disabled'}>Draw card</button><span class="g-msg">${esc(g.msg||'')}</span></div>
-  <b>Tumhare cards ${ei===g.turn?'— tumhari turn!':''}</b>
-  <div class="g-cards">${hand.map((c,i)=>`<button class="g-uno ${esc(c.c)}" data-i="${i}" ${ei===g.turn&&can(c)&&!g.winner?'':'disabled style="opacity:.45"'}>${esc(c.v)}</button>`).join('')||'<p class="g-note">Cards load ho rahe hain…</p>'}</div>
-  <div id="sWild"></div>`+winnerHtml(g);
+  body=VIZ.unoTable({ps:ents.slice(0,4).map(e=>e.label),counts:ents.slice(0,4).map((_,i)=>g.handCounts?g.handCounts[i]:0),
+   turn:g.turn,dir:g.dir,top:g.top,hand,playable:hand.map(c=>ei===g.turn&&can(c)&&!g.winner),my:ei,
+   msg:g.msg||'',canDraw:ei===g.turn&&!g.winner,spectate:ei<0||ei>3})
+  +`<div id="sWild"></div>`+winnerHtml(g);
   shellSync(TITLES[game],body);
-  const dr=$('#sDraw');if(dr)dr.onclick=()=>sendAction({type:'draw'});
-  $$('.g-cards .g-uno').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;
-   if(hand[i].c==='wild'){$('#sWild').innerHTML=`<p class="g-msg">Colour chuno:</p><div class="g-row">${['red','yellow','green','blue'].map(c=>`<button class="g-uno small ${c}" data-col="${c}">★</button>`).join('')}</div>`;
+  const dr=$('#uDrawPile');if(dr)dr.onclick=()=>sendAction({type:'draw'});
+  $$('.g-uhandfan .g-ucard').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;
+   if(hand[i].c==='wild'){$('#sWild').innerHTML=`<p class="g-msg" style="text-align:center">Colour chuno:</p><div class="g-uwildpick">${['red','yellow','green','blue'].map(c=>`<button data-col="${c}" style="background:${{red:'#e03131',yellow:'#f5b301',green:'#2f9e44',blue:'#1971c2'}[c]}" aria-label="${c}"></button>`).join('')}</div>`;
     $$('#sWild [data-col]').forEach(x=>x.onclick=()=>sendAction({type:'play',index:i,color:x.dataset.col}))}
    else sendAction({type:'play',index:i})});
  }
@@ -392,7 +405,8 @@ function renderGame(){
   // Partial update while guessing: don't rebuild screen on every stroke/chat,
   // otherwise the guess input loses focus/caret on the guesser's phone.
   const existingCv=$('#sDrawCv');
-  if(existingCv&&isDrawer&&!g.winner&&priv.word){
+  if(existingCv&&isDrawer&&!g.winner){
+   const wb=$('#sWord');if(wb&&priv.word)wb.innerHTML='🤖 AI ne word diya · '+esc(priv.cat||g.cat||'')+'<br><b>'+esc(priv.word)+'</b>';
    const chat=$('#sChat');if(chat)chat.innerHTML='<b>Guesses</b>'+((g.chat||[]).slice(-12).map(c=>`<p class="g-note" style="margin:4px 0">${c.correct?'✅':'💬'} <b>${esc(c.from)}:</b> ${esc(c.text)}</p>`).join('')||'<p class="g-note">Abhi koi guess nahi</p>');
    return;
   }
@@ -406,7 +420,9 @@ function renderGame(){
   }
   body=pills(ents.map((e,i)=>`<span class="g-pill ${g.drawer===i?'on':''}">${i===g.drawer?'✏️':'💬'} ${esc(e.label)} ${g.scores[i]||0}</span>`))
   +`<p class="g-msg">${esc(g.msg||'')}</p>
-  ${isDrawer?`<div class="g-score"><span class="g-pill on">Tumhara word: ${esc(priv.word||'…')}</span></div>`:''}
+  ${isDrawer?`<div class="g-wordbanner" id="sWord">🤖 AI ne word diya · ${esc(priv.cat||g.cat||'')}<br><b>${esc(priv.word||'word aa raha hai…')}</b></div>`
+   :`<p class="g-blanks">${esc(g.blanks||'_ _ _')}</p><p class="g-note" style="text-align:center">Category: ${esc(g.cat||'')} · 🤖 AI ne word diya hai</p>`}
+  <div class="g-score"><span class="g-pill on" id="sDrawTime">60s</span></div>
   <canvas class="g-canvas g-draw" id="sDrawCv"></canvas>
   ${isDrawer?`<div class="g-row"><button class="g-btn" id="sClear">Clear</button><span class="g-note">Draw karo — sabke phone pe live dikhega</span></div>`
   :`<div class="g-row"><input class="g-input" id="sGuess" placeholder="Guess likho" style="flex:1"><button class="g-btn primary" id="sGuessBtn">Guess</button></div>`}
@@ -414,6 +430,11 @@ function renderGame(){
   +winnerHtml(g);
   const keepGuess=$('#sGuess')?$('#sGuess').value:'';
   shellSync(TITLES[game],body);
+  if(g.endsAt&&!g.winner){const endsAt=g.endsAt;
+   const tick=setInterval(()=>{const el=$('#sDrawTime');
+    if(!el||!state||state.game!=='draw'||state.g.endsAt!==endsAt){clearInterval(tick);return}
+    const left=Math.max(0,Math.ceil((endsAt-Date.now())/1000));el.textContent=left+'s';
+    if(left<=0){clearInterval(tick);if(isHost)sendAction({type:'drawTimeout'})}},500)}
   if(keepGuess&&$('#sGuess'))$('#sGuess').value=keepGuess;
   const cv=$('#sDrawCv'),ctx=cv.getContext('2d');
   cv.width=cv.clientWidth*devicePixelRatio;cv.height=cv.clientHeight*devicePixelRatio;
@@ -432,12 +453,13 @@ function renderGame(){
    gb.onclick=send;$('#sGuess').onkeydown=e=>{if(e.key==='Enter')send()}}
  }
  if(game==='tambola'){
-  const ticket=priv.ticket||[],marked=(g.marked&&g.marked[ei])||[];
-  body=`<div class="g-row" style="align-items:center">
-   ${isHost?`<button class="g-btn primary" id="sCall" ${g.called.length>=90||g.winner?'disabled':''}>Call next number</button>`:'<span class="g-pill">Host caller hai</span>'}
-   <span class="g-big" style="margin:0">${g.called.length?g.called[g.called.length-1]:'—'}</span>
-   <span class="g-note">Called: ${g.called.slice(-12).join(', ')||'none'}</span></div>
-   <p class="g-msg">${esc(g.msg||'')}</p>
+  const ticket=priv.ticket||[],marked=(g.marked&&g.marked[ei])||[],last=g.called[g.called.length-1];
+  body=`<div class="g-card"><div class="g-tbig">
+   <div><div class="g-note">Host ne number bola</div><div class="g-tnum-big">${last||'—'}</div></div>
+   <div>${isHost?`<button class="g-btn primary" id="sCall" ${g.called.length>=90||g.winner?'disabled':''} style="font-size:17px;padding:15px 22px">📣 Call next number</button>`:'<span class="g-pill">Host caller hai — number upar bada dikhega</span>'}
+   <p class="g-note">${g.called.length}/90 numbers called</p></div></div>
+   <div class="g-thist">${g.called.slice(-10).map((n,i,a)=>`<span class="${i===a.length-1?'last':''}">${n}</span>`).join('')||'<span>—</span>'}</div></div>
+   <p class="g-msg" style="text-align:center">${esc(g.msg||'')}</p>
    ${pills(ents.map((e,i)=>`<span class="g-pill ${i===ei?'on':''}">${esc(e.label)} · marked ${(g.marked[i]||[]).length}/15</span>`))}
    <div class="g-card"><b>Tumhari ticket</b>
    <div class="g-tambola">${ticket.flat().map(n=>n?`<button class="g-tnum ${marked.includes(n)?'mark':''}" data-n="${n}">${n}</button>`:'<span class="g-tnum blank"></span>').join('')||'<p class="g-note">Ticket load ho rahi hai…</p>'}</div>
@@ -461,12 +483,25 @@ function renderGame(){
   if(n)n.onclick=()=>sendAction({type:'todDone'});
  }
  if(game==='penalty'){
+  const myTurn=ei===g.turn&&!g.winner,last=g.last;
+  const showLast=last&&(Date.now()-last.ts<4000||g.winner);
   body=pills(ents.map((e,i)=>`<span class="g-pill ${g.turn===i?'on':''}">${esc(e.label)} ${g.scores[i]||0}</span>`))
-  +`<p class="g-msg" style="text-align:center">${esc(g.msg||'')} · Shot ${Math.min(g.shots+1,5)}/5</p>
-  <div class="g-goal">${Array.from({length:9},(_,i)=>`<button class="g-zone" data-z="${i}" ${ei===g.turn&&!g.winner?'':'disabled'}>${i===4?'🧤':''}</button>`).join('')}</div>
-  <p class="g-note" style="text-align:center">${ei===g.turn?'Corner tap karke shoot karo!':'Dusre player ki shooting live dekho'}</p>`+winnerHtml(g);
+  +`<p class="g-msg" style="text-align:center">${esc(g.msg||'')} · Shot ${Math.min(g.shots+1,5)}/5</p>`
+  +VIZ.penaltyScene({keeperZone:showLast?last.keeper:null,
+     ball:showLast?{x:9+last.aimX*.82,y:13+last.aimY*.42,shot:true}:{x:50,y:90,shot:false},
+     aim:myTurn?penAim:null,result:showLast?(last.saved?'🧤 SAVED!':'⚽ GOAL!'):''})
+  +`<p class="g-note" style="text-align:center">${myTurn?'Goal pe drag karke aim karo 🎯':esc(entLabel(state,g.turn))+' shooting — keeper dive live dekho'}</p>
+  ${myTurn?'<div class="g-row" style="justify-content:center"><button class="g-btn primary" id="sShoot" style="font-size:18px;padding:15px 34px">⚽ SHOOT!</button></div>':''}`
+  +winnerHtml(g);
   shellSync(TITLES[game],body);
-  $$('.g-zone').forEach(b=>b.onclick=()=>sendAction({type:'kick',zone:+b.dataset.z}));
+  if(myTurn){const pitch=$('#pPitch');
+   const setAim=e=>{const r=pitch.getBoundingClientRect();
+    const gx=(e.clientX-r.left)/r.width*100,gy=(e.clientY-r.top)/r.height*100;
+    penAim={x:Math.max(4,Math.min(96,(gx-9)/82*100)),y:Math.max(6,Math.min(94,(gy-13)/42*100))};renderGame()};
+   pitch.onpointerdown=setAim;pitch.onpointermove=e=>{if(e.buttons)setAim(e)};
+   $('#sShoot').onclick=()=>{const col=penAim.x<34?0:penAim.x<67?1:2,row=penAim.y<34?0:penAim.y<67?1:2;
+    sendAction({type:'kick',zone:row*3+col,aimX:Math.round(penAim.x),aimY:Math.round(penAim.y)})};
+  }
  }
  if(game==='quiz'){
   const q=g.qs[g.qi];
@@ -493,7 +528,7 @@ function renderFruit(g,ents){
  shellSync(TITLES.fruit,`<div class="g-score" id="sFruitScores"></div>
  <div class="g-score"><span class="g-pill on" id="sFScore">Score 0</span><span class="g-pill" id="sFTime">45s</span></div>
  <canvas class="g-canvas" id="sFCv"></canvas>
- <p class="g-note">Swipe karke fruits kaato. Bomb −20, golden +25. Sabke scores live sync ho rahe hain!</p>`);
+ <p class="g-note">Swipe karke fruits kaato. <b>Fruit +10, bomb −30.</b> Sabke scores live sync!</p>`);
  updateFruitPills();
  const cv=$('#sFCv'),ctx=cv.getContext('2d');let W,H;
  const size=()=>{W=cv.width=cv.clientWidth*devicePixelRatio;H=cv.height=cv.clientHeight*devicePixelRatio};size();
@@ -501,15 +536,17 @@ function renderFruit(g,ents){
  const waitMs=Math.max(0,(g.startsAt||Date.now())-Date.now());
  let time=45+Math.ceil(waitMs/1000);
  fruitLocal={stop:()=>{fruitLocal=null}};
- const fruits=[['🍉',10],['🍎',10],['🍊',10],['🍓',15],['🥝',15],['🍍',20],['⭐',25]];
- function add(){const bomb=Math.random()<.16,gold=!bomb&&Math.random()<.07;const f=gold?fruits[6]:pick(fruits.slice(0,6));
+ const fruits=['🍉','🍎','🍊','🍓','🥝','🍍','🍇','🥭'];let pops=[],combo=0,lastCut=0;
+ function add(){const bomb=Math.random()<.15;
   items.push({x:Math.random()*W*.8+W*.1,y:H+40,vx:(Math.random()-.5)*W*.25,vy:-(H*.95+Math.random()*H*.35),
-   r:(gold?30:34)*devicePixelRatio,e:bomb?'💣':f[0],pts:bomb?-20:f[1],rot:Math.random()*6,vr:(Math.random()-.5)*4})}
+   r:34*devicePixelRatio,e:bomb?'💣':pick(fruits),pts:bomb?-30:10,rot:Math.random()*6,vr:(Math.random()-.5)*4})}
  cv.onpointerdown=e=>{pointer={x:e.offsetX*devicePixelRatio,y:e.offsetY*devicePixelRatio};trail=[pointer]};
  cv.onpointermove=e=>{if(!pointer)return;const p={x:e.offsetX*devicePixelRatio,y:e.offsetY*devicePixelRatio};
   trail.push(p);if(trail.length>14)trail.shift();
   items.forEach(it=>{if(!it.cut&&Math.hypot(it.x-p.x,it.y-p.y)<it.r+18*devicePixelRatio){it.cut=true;
-   score=Math.max(0,score+it.pts);const el=$('#sFScore');if(el)el.textContent='Score '+score}});pointer=p};
+   const now=performance.now();combo=(it.pts>0&&now-lastCut<900)?combo+1:0;lastCut=now;
+   score+=it.pts;const el=$('#sFScore');if(el)el.textContent='Score '+score;
+   pops.push({x:it.x,y:it.y,txt:(it.pts>0?'+':'')+it.pts+(combo>=3?'  Combo x'+combo:''),bomb:it.pts<0,life:1})}});pointer=p};
  cv.onpointerup=cv.onpointercancel=()=>{pointer=null;trail=[]};
  const tick=setInterval(()=>{if(!fruitLocal){clearInterval(tick);return}if(G._isOpen&&!G._isOpen()){stopFruit();return}time--;const el=$('#sFTime');if(el)el.textContent=time>45?'Start in '+(time-45)+'…':time+'s';
   if(Date.now()-sentAt>700){sentAt=Date.now();sendAction({type:'fruitScore',score})}
@@ -523,6 +560,11 @@ function renderFruit(g,ents){
   items.forEach(it=>{it.vy+=H*1.15*dt;it.x+=it.vx*dt;it.y+=it.vy*dt;it.rot+=it.vr*dt;
    ctx.save();ctx.translate(it.x,it.y);ctx.rotate(it.rot);ctx.font=(it.r*1.7)+'px serif';
    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(it.e,0,0);ctx.restore()});
+  pops=pops.filter(p=>p.life>0);
+  pops.forEach(p=>{p.life-=dt*1.1;p.y-=46*devicePixelRatio*dt;
+   ctx.save();ctx.globalAlpha=Math.max(0,p.life);ctx.font='900 '+(16*devicePixelRatio)+'px Inter,system-ui,sans-serif';
+   ctx.textAlign='center';ctx.lineWidth=3.5*devicePixelRatio;ctx.strokeStyle='rgba(20,10,0,.75)';
+   ctx.strokeText(p.txt,p.x,p.y);ctx.fillStyle=p.bomb?'#ff6b6b':'#ffe066';ctx.fillText(p.txt,p.x,p.y);ctx.restore()});
   if(trail.length>1){ctx.strokeStyle='#fff';ctx.lineWidth=4*devicePixelRatio;ctx.lineCap='round';
    ctx.beginPath();trail.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke()}
   fruitLocal.raf=requestAnimationFrame(frame)}
