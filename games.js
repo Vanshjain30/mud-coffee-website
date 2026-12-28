@@ -267,8 +267,7 @@ function ludo(){
    const at=q=>{const i=colors.indexOf(q);return i>=0?corner(i):'<span class="g-corner-empty"></span>'};
    shell('🎲 Ludo',count+' players · You are '+LUDO_COLS[myColor],`
    <div class="g-corners">${at(0)}${at(1)}</div>
-   <div class="g-ludowrap">${ludoBoard(pos,turn,mv,colors)}
-    ${hint?'<div class="g-tokenhint">👆 Select your token to move</div>':''}</div>
+   <div class="g-ludowrap">${ludoBoard(pos,turn,mv,colors)}</div>
    <div class="g-corners">${at(3)}${at(2)}</div>
    <p class="g-msg" id="lMsg" style="text-align:center">${esc(msg)}</p>
    <p class="g-note" style="text-align:center">6 = pawn out + another turn · capture/finish also gives an extra turn · ★ safe · three 6s in a row = turn lost</p>
@@ -645,7 +644,7 @@ function draw(){
   const drawer=roundN%ps.length,[word,cat]=pick(DRAW_WORDS);
   shell('✏️ Draw & Guess',`Round ${roundN+1} · ${ps[drawer]} draws`,`
   <div class="g-card" style="text-align:center"><p class="g-msg">📱 Pass phone to <b>${esc(ps[drawer])}</b>. Others look away!<br><span class="g-note">🤖 AI gives the word, not the host.</span></p>
-  <button class="g-btn primary" id="dShow">I am ${esc(ps[drawer])} — AI word dikhao</button></div>`);
+  <button class="g-btn primary" id="dShow">I am ${esc(ps[drawer])} — Show me the AI word</button></div>`);
   $('#dShow').onclick=()=>{
    shell('✏️ Draw & Guess',`${ps[drawer]} is drawing`,`
    <div class="g-wordbanner">🤖 AI gave the word · ${esc(cat)}<br><b>${esc(word)}</b></div>
@@ -675,7 +674,7 @@ function draw(){
      if(g===word){scores[drawer]+=50;scores[(drawer+1)%ps.length]+=50;
       $('#gEnd').innerHTML=`<div class="g-card"><div class="g-big">✅ Correct! ${esc(word)}</div><p>${ps.map((p,i)=>esc(p)+' '+scores[i]).join(' · ')}</p><button class="g-btn primary" id="dNext">Next round</button></div>`;
       $('#dNext').onclick=next}
-     else{tries--;$('#dMsg').textContent=tries>0?`Nope! ${tries} tries left · Hint: ${word[0].toUpperCase()} is the first letter`:`Out of tries — it was ${word}`;
+     else{tries--;$('#dMsg').textContent=tries>0?`Nope! ${tries} tries left · Hint: ${word[0].toUpperCase()} is the first letter`:`Out of tries — word was "${word}"`;
       if(!tries){$('#gEnd').innerHTML='<button class="g-btn primary" id="dNext2">Next round</button>';$('#dNext2').onclick=next}}};
    }
   };
@@ -712,12 +711,12 @@ function drawSolo(){
    every(()=>{if(done)return;time--;const t=$('#dTime');if(t)t.textContent=time+'s';
     const elapsed=45-time;
     if(elapsed>0&&elapsed%7===0&&strokes>0){const chat=$('#dChat');
-     const willGuess=strokes>=3&&Math.random()<.45; // more drawing = AI samjhega, fair race
-     if(chat)chat.innerHTML='<b>🤖 AI guesses</b>'+(willGuess?`<p class="g-msg">✅ "${esc(word)}"! AI guessed it!</p>`:`<p class="g-note">🤔 "${esc(pick(wrong.length?wrong:['something else']))}"? …no, keep drawing!</p>`);
+     const willGuess=strokes>=3&&Math.random()<.45; // more drawing = AI is likelier to guess, fair race
+     if(chat)chat.innerHTML='<b>🤖 AI guesses</b>'+(willGuess?`<p class="g-msg">✅ Correct! Word was "${esc(word)}" — AI guessed it! Next round: AI draws, you guess.</p>`:`<p class="g-note">🤔 "${esc(pick(wrong.length?wrong:['something else']))}"? …no, keep drawing!</p>`);
      if(willGuess){done=true;stopAll();myScore+=30;aiScore+=20;
       later(()=>{roundN++;round()},1600);return}}
     if(time<=0){done=true;stopAll();aiScore+=10;
-     const chat=$('#dChat');if(chat)chat.innerHTML=`<b>🤖 AI guesses</b><p class="g-msg">⏰ Time up! Word tha "${esc(word)}"</p>`;
+     const chat=$('#dChat');if(chat)chat.innerHTML=`<b>🤖 AI guesses</b><p class="g-msg">⏰ Time up! Word was "${esc(word)}"</p>`;
      later(()=>{roundN++;round()},1800)}},1000);
   }else{ // AI draws, you guess
    const word=pick(Object.keys(templates));
@@ -735,11 +734,11 @@ function drawSolo(){
     const line=lines[seg++];ctx.beginPath();line.forEach(([x,y],i)=>i?ctx.lineTo(x*cv.width,y*cv.height):ctx.moveTo(x*cv.width,y*cv.height));ctx.stroke()},900);
    let time=45,tries=3,done=false;
    every(()=>{if(done)return;time--;const t=$('#dTime');if(t)t.textContent=time+'s';
-    if(time<=0){done=true;stopAll();aiScore+=30;$('#dMsg').textContent='⏰ Time up! Word tha '+word;later(()=>{roundN++;round()},1800)}},1000);
+    if(time<=0){done=true;stopAll();aiScore+=30;$('#dMsg').textContent='⏰ Time up! Word was '+word;later(()=>{roundN++;round()},1800)}},1000);
    $('#dCheck').onclick=()=>{if(done)return;const g=$('#dGuess').value.trim().toLowerCase();
-    if(g===word){done=true;stopAll();myScore+=50;$('#dMsg').textContent='✅ Correct! '+word;later(()=>{roundN++;round()},1500)}
+    if(g===word){done=true;stopAll();myScore+=50;$('#dMsg').textContent='✅ Correct! Word was "'+word+'" · +50 points · Next round: you draw';later(()=>{roundN++;round()},1500)}
     else{tries--;$('#dMsg').textContent=tries>0?`Nope! ${tries} tries · Hint: ${word[0].toUpperCase()} is the first letter`:'Out of tries — it was '+word;
-     if(!tries){done=true;stopAll();aiScore+=20;later(()=>{roundN++;round()},1800)}}};
+     if(!tries){done=true;stopAll();aiScore+=20;$('#dMsg').textContent='❌ Out of tries — word was "'+word+'" · Next round: you draw';later(()=>{roundN++;round()},1800)}}};
   }
  }
  round();

@@ -97,13 +97,13 @@ function broadcast(){if(!isHost||!HS)return;state=publicState();lastSeq=state.se
    const data={};
    if(HS.g&&HS.g.hands&&HS.g.hands[ei])data.hand=HS.g.hands[ei];
    if(HS.g&&HS.g.tickets&&HS.g.tickets[ei])data.ticket=HS.g.tickets[ei];
-   if(HS.g&&HS.game==='draw'&&HS.g.drawer===ei){data.word=HS.g.word;data.cat=HS.g.cat}
+   if(HS.g&&HS.game==='draw'&&HS.g.phase==='draw'&&HS.g.drawer===ei){data.word=HS.g.word;data.cat=HS.g.cat}
    if(p.id===me.id)priv=data;
    client.publish(topic()+'/private/'+p.id,JSON.stringify(data),{qos:1})})}
  else{const ei=entities(HS).findIndex(e=>e.members.includes(me.id));const data={};
   if(HS.g&&HS.g.hands&&HS.g.hands[ei])data.hand=HS.g.hands[ei];
   if(HS.g&&HS.g.tickets&&HS.g.tickets[ei])data.ticket=HS.g.tickets[ei];
-  if(HS.g&&HS.game==='draw'&&HS.g.drawer===ei){data.word=HS.g.word;data.cat=HS.g.cat}
+  if(HS.g&&HS.game==='draw'&&HS.g.phase==='draw'&&HS.g.drawer===ei){data.word=HS.g.word;data.cat=HS.g.cat}
   priv=data}
  render()}
 function onState(msg){
@@ -300,7 +300,7 @@ function beginGame(id){
   g.hands=playEnts.map(()=>Array.from({length:7},()=>g.deck.pop()));
   g.top=g.deck.pop();while(g.top.c==='wild'){g.deck.unshift(g.top);g.top=g.deck.pop()}
   g.turn=0;g.dir=1;g.drew=null;g.unoPending=-1;g.thinking=-1;g.fly=null;g.animating=false;g.botScheduled=false;g.msg=g.names[0]+' to play'}
- if(id==='draw'){g.drawer=0;g.round=0;const w=pick(WORDS);g.word=w[0];g.cat=w[1];g.blanks=w[0].replace(/[a-z]/gi,'_ ');g.endsAt=Date.now()+60000;g.strokes=[];g.chat=[];g.msg='🤖 AI gave the word · '+entLabel(HS,0)+' is drawing'}
+ if(id==='draw'){g.drawer=0;g.round=0;const w=pick(WORDS);g.word=w[0];g.cat=w[1];g.blanks=w[0].replace(/[a-z]/gi,'_ ');g.endsAt=Date.now()+60000;g.strokes=[];g.chat=[];g.phase='draw';g.revealWord=null;g.msg='🤖 AI gave the word · '+entLabel(HS,0)+' is drawing'}
  if(id==='tambola'){g.called=[];g.marked=ents.map(()=>[]);g.tickets=ents.map(()=>{const rows=[Array(9).fill(0),Array(9).fill(0),Array(9).fill(0)];
    for(let r=0;r<3;r++)shuffle([0,1,2,3,4,5,6,7,8]).slice(0,5).forEach(c=>{let n;do{n=c===8?80+rnd(11):c*10+1+rnd(10)}while(rows.flat().includes(n));rows[r][c]=n});return rows});
   g.msg='The host will call the numbers'}
@@ -484,6 +484,27 @@ function award(g,label){
  if(HS.mode==='table'){HS.leader[label]=(HS.leader[label]||0)+100;
   HS.coupon='MUD-'+Math.random().toString(36).slice(2,7).toUpperCase()}
 }
+/* Draw & Guess round loop: draw -> reveal (word shown) -> next drawer, new word.
+   Host advances after a short pause; clients also send drawNext as a backup. */
+function drawAdvance(){
+ const g=HS&&HS.g;if(!g||HS.game!=='draw'||g.phase!=='reveal'||g.winner)return;
+ const ents=entities(HS);g.round++;
+ if(g.round>=ents.length*2){const wi=g.scores.indexOf(Math.max(...g.scores));
+  award(g,entLabel(HS,wi));g.phase='done';
+  g.msg='🏆 Final scores: '+ents.map((e,i)=>e.label+' '+g.scores[i]).join(' · ')+' — '+entLabel(HS,wi)+' wins Draw & Guess!';broadcast();return}
+ g.drawer=g.round%ents.length;
+ let w=pick(WORDS);while(w[0]===g.word)w=pick(WORDS); // new word, never the same twice
+ g.word=w[0];g.cat=w[1];g.blanks=w[0].replace(/[a-z]/gi,'_ ');
+ g.strokes=[];g.chat=[];g.phase='draw';g.revealWord=null;g.endsAt=Date.now()+60000;
+ g.msg='🤖 AI gave a new word · '+entLabel(HS,g.drawer)+' is drawing';broadcast();
+}
+function drawReveal(correct,byName){
+ const g=HS.g;if(g.phase!=='draw'||g.winner)return;
+ g.phase='reveal';g.revealWord=g.word;g.endsAt=Date.now()+3000;
+ g.msg=correct?('✅ Correct! '+byName+' guessed it — word was "'+g.word+'" (+50 each)')
+              :('⏰ Time up! Word was "'+g.word+'"');
+ broadcast();botLater(()=>{if(HS&&HS.g===g)drawAdvance()},3000);
+}
 function gameAction(a,p){
  const g=HS.g;if(!g||!HS.game)return;
  const ents=entities(HS),ei=ents.findIndex(e=>e.members.includes(p.id));
@@ -507,24 +528,17 @@ function gameAction(a,p){
   if(a.type==='play'&&Number.isInteger(a.index))unoPlay(ei,a.index,a.color);
  }
  if(HS.game==='draw'){
-  if(a.type==='stroke'&&ei===g.drawer&&Array.isArray(a.points)){
+  if(a.type==='stroke'&&g.phase==='draw'&&ei===g.drawer&&Array.isArray(a.points)){
    g.strokes.push(a.points.slice(0,60).map(pt=>Array.isArray(pt)?[Math.max(0,Math.min(1,+pt[0]||0)),Math.max(0,Math.min(1,+pt[1]||0))]:[0,0]));if(g.strokes.length>300)g.strokes=g.strokes.slice(-300);broadcast()}
-  if(a.type==='clearDraw'&&ei===g.drawer){g.strokes=[];broadcast()}
-  if(a.type==='guess'&&ei!==g.drawer){const text=String(a.text||'').slice(0,60);if(!text)return;
+  if(a.type==='clearDraw'&&g.phase==='draw'&&ei===g.drawer){g.strokes=[];broadcast()}
+  if(a.type==='guess'&&g.phase==='draw'&&ei!==g.drawer){const text=String(a.text||'').slice(0,60);if(!text)return;
    const correct=text.trim().toLowerCase()===g.word;
    g.chat.push({from:p.name,text,correct});if(g.chat.length>40)g.chat=g.chat.slice(-40);
-   if(correct){g.scores[ei]+=50;g.scores[g.drawer]+=50;g.msg='✅ '+p.name+' guessed it: '+g.word;
-    g.round++;g.drawer=g.round%ents.length;const w=pick(WORDS);g.word=w[0];g.cat=w[1];g.blanks=w[0].replace(/[a-z]/gi,'_ ');g.endsAt=Date.now()+60000;g.strokes=[];
-    if(g.round>=ents.length*2){const wi=g.scores.indexOf(Math.max(...g.scores));award(g,entLabel(HS,wi));g.msg=entLabel(HS,wi)+' wins Draw & Guess!'}
-    else g.msg+=' · 🤖 AI gave a new word, now '+entLabel(HS,g.drawer)+' is drawing'}
-   broadcast()}
+   if(correct){g.scores[ei]+=50;g.scores[g.drawer]+=50;drawReveal(true,p.name)}
+   else broadcast()}
+  if(a.type==='drawTimeout'&&p.id===HS.hostId&&g.phase==='draw'&&!g.winner&&Date.now()>=(g.endsAt||0)-1500)drawReveal(false);
+  if(a.type==='drawNext'&&p.id===HS.hostId&&g.phase==='reveal'&&Date.now()>=(g.endsAt||0)-500)drawAdvance();
  }
- if(HS.game==='draw'&&a.type==='drawTimeout'&&p.id===HS.hostId&&!g.winner&&Date.now()>=(g.endsAt||0)-1500){
-  g.msg='⏰ Time up! Word tha: '+g.word;g.round++;g.drawer=g.round%ents.length;
-  const w=pick(WORDS);g.word=w[0];g.cat=w[1];g.blanks=w[0].replace(/[a-z]/gi,'_ ');g.endsAt=Date.now()+60000;g.strokes=[];
-  if(g.round>=ents.length*2){const wi=g.scores.indexOf(Math.max(...g.scores));award(g,entLabel(HS,wi));g.msg=entLabel(HS,wi)+' wins Draw & Guess!'}
-  else g.msg+=' · 🤖 AI gave a new word, now '+entLabel(HS,g.drawer)+' is drawing';
-  broadcast();return}
  if(HS.game==='tambola'){
   if(a.type==='call'&&p.id===HS.hostId&&g.called.length<90){let n;do{n=1+rnd(90)}while(g.called.includes(n));
    g.called.push(n);g.msg='Number '+n+'!';broadcast()}
@@ -605,8 +619,7 @@ function renderGame(){
    </div>`};
   const at=q=>{const i=g.colors.indexOf(q);return i>=0?corner(i):'<span class="g-corner-empty"></span>'};
   body=`<div class="g-corners">${at(0)}${at(1)}</div>
-  <div class="g-ludowrap">${VIZ.ludoBoard(g.pos,g.turn,movable,g.colors)}
-   ${movable.size?'<div class="g-tokenhint">👆 Select your token to move</div>':''}</div>
+  <div class="g-ludowrap">${VIZ.ludoBoard(g.pos,g.turn,movable,g.colors)}</div>
   <div class="g-corners">${at(3)}${at(2)}</div>
   <p class="g-msg" style="text-align:center">${esc(g.msg||'')}</p>
   <p class="g-note" style="text-align:center">6 = pawn out + extra turn · capture/finish also gives an extra turn · ★ safe · three 6s in a row = turn lost</p>`
@@ -646,16 +659,18 @@ function renderGame(){
    else sendAction({type:'play',index:i})});
  }
  if(game==='draw'){
-  const isDrawer=ei===g.drawer;
-  // Partial update while guessing: don't rebuild screen on every stroke/chat,
-  // otherwise the guess input loses focus/caret on the guesser's phone.
+  const isDrawer=ei===g.drawer,phase=g.phase||'draw';
+  // Partial update ONLY within the same round/drawer/phase: don't rebuild on
+  // every stroke/chat (guess input would lose focus). A new round, drawer or
+  // reveal MUST fully rebuild, otherwise the new drawer keeps the old screen.
+  const roundKey=[g.round,g.drawer,phase].join('|');
   const existingCv=$('#sDrawCv');
-  if(existingCv&&isDrawer&&!g.winner){
+  if(existingCv&&phase==='draw'&&drawRoundKey===roundKey&&isDrawer&&!g.winner){
    const wb=$('#sWord');if(wb&&priv.word)wb.innerHTML='🤖 AI gave the word · '+esc(priv.cat||g.cat||'')+'<br><b>'+esc(priv.word)+'</b>';
    const chat=$('#sChat');if(chat)chat.innerHTML='<b>Guesses</b>'+((g.chat||[]).slice(-12).map(c=>`<p class="g-note" style="margin:4px 0">${c.correct?'✅':'💬'} <b>${esc(c.from)}:</b> ${esc(c.text)}</p>`).join('')||'<p class="g-note">No guesses yet</p>');
    return;
   }
-  if(existingCv&&!isDrawer&&!g.winner&&$('#sGuess')){
+  if(existingCv&&phase==='draw'&&drawRoundKey===roundKey&&!isDrawer&&!g.winner&&$('#sGuess')){
    const ctx2=existingCv.getContext('2d');
    ctx2.clearRect(0,0,existingCv.width,existingCv.height);
    ctx2.lineWidth=5*devicePixelRatio;ctx2.lineCap='round';ctx2.strokeStyle='#221610';
@@ -665,27 +680,30 @@ function renderGame(){
   }
   body=pills(ents.map((e,i)=>`<span class="g-pill ${g.drawer===i?'on':''}">${i===g.drawer?'✏️':'💬'} ${esc(e.label)} ${g.scores[i]||0}</span>`))
   +`<p class="g-msg">${esc(g.msg||'')}</p>
-  ${isDrawer?`<div class="g-wordbanner" id="sWord">🤖 AI gave the word · ${esc(priv.cat||g.cat||'')}<br><b>${esc(priv.word||'word is coming…')}</b></div>`
+  ${phase==='reveal'?`<div class="g-card g-reveal"><div class="g-big">${esc(g.msg||'')}</div><p class="g-note">Scores: ${ents.map((e,i)=>esc(e.label)+' '+(g.scores[i]||0)).join(' · ')}<br>Next drawer coming up…</p></div>`
+   :isDrawer?`<div class="g-wordbanner" id="sWord">🤖 AI gave the word · ${esc(priv.cat||g.cat||'')}<br><b>${esc(priv.word||'word is coming…')}</b></div>`
    :`<p class="g-blanks">${esc(g.blanks||'_ _ _')}</p><p class="g-note" style="text-align:center">Category: ${esc(g.cat||'')} · 🤖 AI gave the word</p>`}
   <div class="g-score"><span class="g-pill on" id="sDrawTime">60s</span></div>
   <canvas class="g-canvas g-draw" id="sDrawCv"></canvas>
-  ${isDrawer?`<div class="g-row"><button class="g-btn" id="sClear">Clear</button><span class="g-note">Draw — it shows live on every phone</span></div>`
+  ${phase!=='draw'?`<p class="g-note" style="text-align:center">${phase==='reveal'?'Next round starting…':''}</p>`
+  :isDrawer?`<div class="g-row"><button class="g-btn" id="sClear">Clear</button><span class="g-note">Draw — it shows live on every phone</span></div>`
   :`<div class="g-row"><input class="g-input" id="sGuess" placeholder="Type your guess" style="flex:1"><button class="g-btn primary" id="sGuessBtn">Guess</button></div>`}
   <div class="g-card" id="sChat"><b>Guesses</b>${(g.chat||[]).slice(-12).map(c=>`<p class="g-note" style="margin:4px 0">${c.correct?'✅':'💬'} <b>${esc(c.from)}:</b> ${esc(c.text)}</p>`).join('')||'<p class="g-note">No guesses yet</p>'}</div>`
   +winnerHtml(g);
   const keepGuess=$('#sGuess')?$('#sGuess').value:'';
+  drawRoundKey=roundKey;
   shellSync(TITLES[game],body);
   if(g.endsAt&&!g.winner){const endsAt=g.endsAt;
    const tick=setInterval(()=>{const el=$('#sDrawTime');
     if(!el||!state||state.game!=='draw'||state.g.endsAt!==endsAt){clearInterval(tick);return}
     const left=Math.max(0,Math.ceil((endsAt-Date.now())/1000));el.textContent=left+'s';
-    if(left<=0){clearInterval(tick);if(isHost)sendAction({type:'drawTimeout'})}},500)}
+    if(left<=0){clearInterval(tick);if(isHost)sendAction({type:phase==='reveal'?'drawNext':'drawTimeout'})}},500)}
   if(keepGuess&&$('#sGuess'))$('#sGuess').value=keepGuess;
   const cv=$('#sDrawCv'),ctx=cv.getContext('2d');
   cv.width=cv.clientWidth*devicePixelRatio;cv.height=cv.clientHeight*devicePixelRatio;
   ctx.lineWidth=5*devicePixelRatio;ctx.lineCap='round';ctx.strokeStyle='#221610';
   (g.strokes||[]).forEach(line=>{ctx.beginPath();line.forEach((pt,i)=>{const x=pt[0]*cv.width,y=pt[1]*cv.height;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke()});
-  if(isDrawer&&!g.winner){let drawing=false,buf=[],lastSend=0;
+  if(isDrawer&&phase==='draw'&&!g.winner){let drawing=false,buf=[],lastSend=0;
    const pt=e=>[+(e.offsetX/cv.clientWidth).toFixed(3),+(e.offsetY/cv.clientHeight).toFixed(3)];
    const flush=()=>{if(buf.length){sendAction({type:'stroke',points:buf});buf=[]}};
    cv.onpointerdown=e=>{drawing=true;buf=[pt(e)];ctx.beginPath();ctx.moveTo(e.offsetX*devicePixelRatio,e.offsetY*devicePixelRatio)};
@@ -694,7 +712,7 @@ function renderGame(){
    cv.onpointerup=()=>{drawing=false;flush()};
    $('#sClear').onclick=()=>sendAction({type:'clearDraw'});
   }
-  const gb=$('#sGuessBtn');if(gb){const send=()=>{const v=$('#sGuess').value.trim();if(v){sendAction({type:'guess',text:v});$('#sGuess').value=''}};
+  const gb=$('#sGuessBtn');if(gb){const send=()=>{const inp=$('#sGuess');const v=inp.value.trim();if(v){inp.value='';sendAction({type:'guess',text:v})}};
    gb.onclick=send;$('#sGuess').onkeydown=e=>{if(e.key==='Enter')send()}}
  }
  if(game==='tambola'){

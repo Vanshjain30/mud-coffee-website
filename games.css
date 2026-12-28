@@ -173,7 +173,6 @@ canvas.g-draw{background:#fff;border:2px solid #e8d2ba;height:320px}
 @keyframes gdice{0%{transform:rotate(-9deg) scale(1.06)}50%{transform:rotate(9deg) scale(1.12)}100%{transform:rotate(-9deg) scale(1.06)}}
 .g-ludowrap{position:relative;width:min(94vw,470px);margin:0 auto}
 .g-ludowrap .g-ludo{width:100%;margin:0}
-.g-tokenhint{position:absolute;left:50%;top:44%;transform:translateX(-50%);background:rgba(34,22,16,.88);color:#ffe066;font-weight:900;padding:8px 16px;border-radius:999px;font-size:15px;z-index:8;pointer-events:none;white-space:nowrap;animation:gpawn .6s ease-in-out infinite alternate}
 .g-pawn{transition:left .2s ease,top .2s ease}
 .g-pawn.movable{transition:none}
 /* Uno v4 */
@@ -310,3 +309,12 @@ canvas.g-draw{background:#fff;border:2px solid #e8d2ba;height:320px}
 .g-ufly .g-ucard{width:100%;height:100%;border:3.5px solid #fff;border-radius:11px;cursor:default}
 .g-ufly .g-uoval b{font-size:30px}
 .g-ufly .g-uoval.long b{font-size:20px}
+
+/* ===== v8: clean pawn (no plate) + Draw reveal ===== */
+/* Pawn is a clean pin on a transparent background: no white box, no oval plate.
+   The only thing under it is the small coloured base ring in the SVG, on the dot. */
+.g-pawn{background:transparent!important;box-shadow:none!important;border:0!important}
+/* Movable pulse: small thin ring around the base dot only, transparent inside */
+.g-pawn.movable::after{inset:auto;left:50%;top:89.583%;width:112%;aspect-ratio:1.45;transform:translate(-50%,-50%);border:2.5px solid #16233f;border-radius:50%;background:transparent;box-shadow:none;z-index:-1}
+.g-reveal{text-align:center;border:2px solid #2f9e44;background:#ebfbee}
+.g-reveal .g-big{color:#1e6b2e}

@@ -125,8 +125,8 @@ longer scrolls the page; MQTT CDN fallback added.
 ## Games v4 (Ludo King flow + official-style Uno)
 - **Ludo:** SELECT PLAYERS 2/3/4 → SELECT YOUR COLOR (pin pawns) → PLAY.
   Four pawns per player on the classic 15×15 board, names + dice box at each
-  player's corner, tap dice (animated roll), movable pawns pulse with
-  "Select your token" hint, pawn walks step-by-step, capture/safe-star/
+  player's corner, tap dice (animated roll), movable pawns pulse,
+  pawn walks step-by-step, capture/safe-star/
   home-column/exact finish, extra turn on 6/capture/finish, three
   consecutive 6s forfeits the turn, finish rankings. Solo fills with smart
   bots; Friends/Table host picks player count + bots-fill, guests pick their
@@ -187,3 +187,16 @@ longer scrolls the page; MQTT CDN fallback added.
   fly smoothly to the discard. Input is locked during the flight so no
   double moves; timers clean up on leave.
 - **All English:** remaining lobby/Truth-or-Dare strings converted too.
+
+## Games v8 (clean Ludo pawns, Draw & Guess round loop)
+- **Ludo:** the "Select your token to move" banner is removed (movable pawn
+  pulse is enough). The huge white/beige oval plate under movable pawns is
+  gone — pawns are clean pins on a transparent background with only the small
+  coloured base ring on the dot and a small thin transparent pulse ring.
+- **Draw & Guess round loop fixed (solo + friends/table sync):** correct
+  guess or timeout now shows a reveal ("Correct! … word was X" / "Time up!
+  Word was X") with scores on every phone, pauses briefly, then the next
+  person draws with a new AI word, blank canvas, timer reset and cleared
+  guess chat — repeating until everyone has drawn twice, then final scores.
+  Root cause: the sync partial-update path kept the old screen after the
+  drawer changed, so the new drawer never got a working canvas/word.
