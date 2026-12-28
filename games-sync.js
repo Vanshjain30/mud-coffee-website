@@ -1,4 +1,4 @@
-/* Mud Coffee Games v3 SYNC — real multi-phone rooms over MQTT-over-WebSocket.
+/* Mud Coffee Games v4 SYNC — real multi-phone rooms over MQTT-over-WebSocket.
    Loaded ONLY when Friends/Table tab is opened (menu + solo stay light/offline).
    Host-authoritative: host phone owns game state, guests send actions.
    Demo broker = public, no signup/payment. Anyone with room code can join/read,
@@ -13,7 +13,9 @@ let me={id:localStorage.getItem('mudPlayerId')||'',name:localStorage.getItem('mu
 if(!me.id){me.id='p'+Math.random().toString(36).slice(2,10);localStorage.setItem('mudPlayerId',me.id)}
 let client=null,brokerIdx=0,connected=false,connecting=false;
 let room='',isHost=false,joined=false,hostOnline=true,state=null,HS=null,priv={},lastSeq=-1;
-let leftGame=false,penAim={x:82,y:18},seenActions=new Set(),fruitLocal=null,drawRoundKey='',statusMsg='',subscribedRoom='',connectCbs=[],willRoom='';
+let botTimers=[],leftGame=false,penAim={x:82,y:18},seenActions=new Set(),fruitLocal=null,drawRoundKey='',statusMsg='',subscribedRoom='',connectCbs=[],willRoom='';
+function stopBots(){botTimers.forEach(clearTimeout);botTimers=[]}
+function botLater(fn,ms){botTimers.push(setTimeout(fn,ms))}
 function stopFruit(){if(fruitLocal){if(fruitLocal.tick)clearInterval(fruitLocal.tick);if(fruitLocal.raf)cancelAnimationFrame(fruitLocal.raf);fruitLocal=null}}
 const topic=()=>PREFIX+room;
 const mode=()=>G.getMode();
@@ -26,7 +28,7 @@ function entities(st){st=st||state;if(!st)return[];
   ents=Object.values(map)}
  // Mid-game joiners spectate: game entity order is frozen at start so turn/score indexes never shift.
  if(st.g&&Array.isArray(st.g.entKeys)&&st.g.entKeys.length){
-  const snap=st.g.entKeys.map(k=>ents.find(e=>e.key===k)).filter(Boolean);
+  const snap=st.g.entKeys.map(k=>ents.find(e=>e.key===k)||(st.g.botEnts||[]).find(e=>e.key===k)).filter(Boolean);
   if(snap.length)return snap}
  return ents}
 function myEntity(st){return entities(st).findIndex(e=>e.members.includes(me.id))}
@@ -124,6 +126,9 @@ function processAction(a){
   else{p.online=true;if(a.name)p.name=a.name.slice(0,24);if(a.table!==undefined)p.table=(a.table||'').slice(0,24)}
   broadcast();return}
  const p=HS.players.find(x=>x.id===a.playerId);if(!p)return;
+ if(a.type==='colorPick'){const c=a.color|0;
+  if(c>=0&&c<=3&&!HS.players.some(x=>x.id!==p.id&&x.color===c))p.color=c;
+  broadcast();return}
  if(a.type==='rename'){p.name=(a.name||p.name).slice(0,24);p.table=(a.table||'').slice(0,24);broadcast();return}
  gameAction(a,p);
 }
@@ -146,7 +151,7 @@ function joinRoom(code){
 function claimHost(){
  if(!state)return;isHost=true;hostOnline=true;
  HS=JSON.parse(JSON.stringify(state));HS.hostId=me.id;HS.seq=Math.max(state.seq,lastSeq)+100;
- stopFruit();if(HS.game&&['uno','draw','tambola','quiz'].includes(HS.game)){HS.game=null;HS.g=null;HS.msg='Host change hua — game restart karo'}
+ stopFruit();stopBots();if(HS.game&&['uno','ludo','draw','tambola','quiz'].includes(HS.game)){HS.game=null;HS.g=null;HS.msg='Host change hua — game restart karo'}
  HS.msg='Naya host: '+me.name;seenActions=new Set();broadcast();
 }
 function leaveRoom(){stopFruit();renderHub._auto='';priv={};publishPresence(false);if(client){try{client.end(true)}catch(e){}client=null}
@@ -178,7 +183,12 @@ function renderHub(){
    <button class="g-btn" id="gLeave">Leave</button></div>
    <p class="g-note" id="gSyncStatus">${esc(statusMsg)}</p>
    ${state?`<p class="g-msg">${esc(state.msg||'')}</p>${playersHtml}
-    ${joined?`<button class="g-btn" id="gRename">Naam/table update</button>`:''}
+    ${joined?`<button class="g-btn" id="gRename">Naam/table update</button>
+    <div class="g-row" style="align-items:center"><span class="g-note"><b>Ludo colour:</b></span>
+     ${VIZ.LUDO_COLS.map((c,i)=>{const mine=(state.players.find(p=>p.id===me.id)||{}).color===i;
+       const taken=state.players.some(p=>p.id!==me.id&&p.color===i);
+       return `<button class="g-colbtn" data-colorpick="${i}" ${taken?'disabled':''} style="background:${mine?'#fff1e3':'#fff'};border:2.5px solid ${mine?VIZ.LUDO_HEX[c]:'#e8d2ba'};color:#221610;padding:5px 7px;opacity:${taken?.35:1}" title="${c}${taken?' (taken)':''}"><span class="g-pin" style="width:26px">${VIZ.pawnSvg(c)}</span><small>${c}${mine?' ✓':''}</small></button>`}).join('')}
+    </div>`:''}
     ${state.game&&leftGame?`<button class="g-btn primary" id="gRejoin">▶ Game me wapas jao</button>`:''}
     ${!isHost&&!hostOnline?`<div class="g-card"><b>⚠️ Host offline hai</b><p class="g-note">Game ruk gaya hai toh tum host ban sakte ho.</p><button class="g-btn primary" id="gClaim">Become host</button></div>`:''}
     <p class="g-note">${isHost?'👑 Tum host ho — neeche game chuno, sabke phone pe khul jayega.':'⏳ Host game start karega, tumhare phone pe khud khul jayega.'}</p>`
@@ -198,6 +208,7 @@ function renderHub(){
  const rn=$('#gRename');if(rn)rn.onclick=()=>{readMe();sendAction({type:'rename',name:me.name,table:me.table})};
  const rj=$('#gRejoin');if(rj)rj.onclick=()=>{leftGame=false;renderGame()};
  const cl=$('#gClaim');if(cl)cl.onclick=claimHost;
+ $$('[data-colorpick]').forEach(b=>b.onclick=()=>sendAction({type:'colorPick',color:+b.dataset.colorpick}));
  // auto-join from invite link if name already saved
  if(!room&&hashCode&&me.name&&!renderHub._auto){renderHub._auto=hashCode;joinRoom(hashCode)}
 }
@@ -217,22 +228,79 @@ const WORDS=VIZ.DRAW_WORDS; // [word,category] — AI/system deta hai, host nahi
 const TRUTHS=['Sabse ajeeb khana jo tumne khaya?','Doston me sabse zyada khana kaun khata hai?','Last time bill se kab bhaage the?','Apni sabse embarrassing café moment batao','Ek dish jo tum kabhi order nahi karoge?','Phone me last food photo kya hai, dikhao','Sabse mehenga khana jo tumne khaya?','Agar café tumhara hota toh pehla rule kya hota?'];
 const DARES=['Waiter ko thank you gaake bolo','Dish ka naam funny accent me bolo','Table pe sabke liye paani bharo','Best foodie pose me photo khicho','30 second me menu ki 10 dishes bolo','Apne dost ki acting karo','Bina bole order samjhao, sirf ishare se','Sabko ek-ek compliment do'];
 const QUIZ=[['Coffee beans kis fruit se aate hain?',['Cherry','Berry','Nut','Seed pod'],0],['Pizza originally kis country ka hai?',['France','Italy','Spain','Greece'],1],['Sushi me main ingredient kya hai?',['Noodles','Bread','Rice','Potato'],2],['Chai me caffeine coffee se…?',['Zyada','Kam','Barabar','Zero'],1],['Croissant kis country se famous hai?',['Italy','Germany','France','Austria'],2],['Paneer kis se banta hai?',['Dahi','Doodh','Cream','Butter'],1],['World ki sabse zyada peeyi jaane wali drink (paani ke baad)?',['Coffee','Chai','Cola','Juice'],1],['Nachos kis cuisine se hai?',['Italian','Mexican','Thai','Japanese'],1],['Tiramisu me kaunsi flavour main hai?',['Chocolate','Coffee','Vanilla','Strawberry'],1],['Avocado ko aur kya kehte hain?',['Butter fruit','King fruit','Star fruit','Dragon fruit'],0],['Espresso shot me takreeban kitna ml hota hai?',['10ml','30ml','100ml','250ml'],1],['Biryani me khushboo ke liye kya dalta hai?',['Kesar','Cocoa','Vanilla','Coffee'],0]];
+let setupCfg={count:2,bots:true,color:0};
 function startGame(id){
  if(!room||!state){alert('Pehle room banao ya join karo');return}
  if(!isHost){alert('Host game start karega — thoda wait karo');return}
- const ents=entities(HS),need={ludo:2,uno:2,draw:2,quiz:2}[id]||1;
- if(['ludo','uno'].includes(id)&&ents.length>4){alert('Ye game max 4 '+(HS.mode==='table'?'tables':'players')+' ke liye hai. Baaki dost next round khelenge.');return}
- stopFruit();
- if(ents.length<need){alert('Is game ke liye kam se kam '+need+' '+(HS.mode==='table'?'tables':'players')+' chahiye. Invite link share karo!');return}
+ if(id==='ludo'||id==='uno'){setupScreen(id);return}
+ beginGame(id);
+}
+function setupScreen(id){
+ const ents=entities(HS),joinedN=Math.min(ents.length,4);
+ const myPicked=(HS.players.find(p=>p.id===me.id)||{}).color;
+ if(myPicked!=null)setupCfg.color=myPicked;
+ const taken=HS.players.filter(p=>p.id!==me.id&&p.color!=null).map(p=>p.color);
+ shellSync(id==='ludo'?'🎲 Ludo':'🃏 Uno-type Cards',`
+ <div class="g-setup">
+  <div class="g-setuptitle">SELECT PLAYERS</div>
+  ${[2,3,4].map(n=>`<button class="g-opt ${setupCfg.count===n?'on':''}" data-scount="${n}">
+   <span class="g-radio">${setupCfg.count===n?'✓':''}</span> ${n} PLAYERS
+   <small>${joinedN>=n?'room se '+n+' khelenge':joinedN+' joined'+(setupCfg.bots?', baaki Bots':', baaki khaali')}</small></button>`).join('')}
+  <button class="g-opt ${setupCfg.bots?'on':''}" id="sBots"><span class="g-radio">${setupCfg.bots?'✓':''}</span> BOTS <small>khaali jagah Bot bharega</small></button>
+  ${id==='ludo'?`<div class="g-setuptitle" style="margin-top:18px">SELECT YOUR COLOR</div>
+  <div class="g-colpick">${VIZ.LUDO_COLS.map((c,i)=>`<button class="g-colbtn ${setupCfg.color===i?'on':''}" data-scolor="${i}" ${taken.includes(i)?'disabled style="opacity:.35"':''}>
+   <span class="g-pin">${VIZ.pawnSvg(c)}</span>
+   <span class="g-colring" style="border-color:${VIZ.LUDO_HEX[c]};background:${setupCfg.color===i?VIZ.LUDO_HEX[c]:'transparent'}">${setupCfg.color===i?'✓':''}</span>
+   <small>${c}${taken.includes(i)?' taken':''}</small></button>`).join('')}</div>
+  <p class="g-note" style="color:#bcd2ff">Dost apna colour lobby me chun sakte hain — duplicate nahi hoga.</p>`:''}
+  <div class="g-row" style="justify-content:center">
+   <button class="g-btn" id="sSetupBack">⬅ Lobby</button>
+   <button class="g-btn g-next" id="sSetupPlay">▶ PLAY</button></div>
+ </div>`);
+ $$('[data-scount]').forEach(b=>b.onclick=()=>{setupCfg.count=+b.dataset.scount;setupScreen(id)});
+ $('#sBots').onclick=()=>{setupCfg.bots=!setupCfg.bots;setupScreen(id)};
+ $$('[data-scolor]').forEach(b=>b.onclick=()=>{setupCfg.color=+b.dataset.scolor;
+  sendAction({type:'colorPick',color:setupCfg.color});setupScreen(id)});
+ $('#sSetupBack').onclick=()=>renderHub();
+ $('#sSetupPlay').onclick=()=>beginGame(id);
+}
+function beginGame(id){
+ const allEnts=entities(HS);
+ let ents=allEnts.slice(0,4),botEnts=[];
+ if(id==='ludo'||id==='uno'){
+  ents=allEnts.slice(0,setupCfg.count);
+  if(setupCfg.bots)while(ents.length+botEnts.length<setupCfg.count)
+   botEnts.push({key:'bot'+(botEnts.length+1),label:'Bot '+(botEnts.length+1),members:[]});
+ }
+ const need={ludo:2,uno:2,draw:2,quiz:2}[id]||1;
+ if(ents.length+botEnts.length<need){alert('Is game ke liye kam se kam '+need+' '+(HS.mode==='table'?'tables':'players')+' chahiye. Bots ON karo ya invite link share karo!');return}
+ stopFruit();stopBots();
  HS.game=id;leftGame=false;HS.coupon=HS.mode==='table'?HS.coupon:null;
- const g={scores:ents.map(()=>0),winner:null,msg:'',awarded:false,entKeys:ents.map(e=>e.key)};
- if(id==='ludo'){g.pos=ents.slice(0,4).map(()=>[-1,-1]);g.turn=0;g.dice=0;g.msg=entLabel(HS,0)+' to roll'}
+ const playEnts=[...ents,...botEnts];
+ const g={scores:playEnts.map(()=>0),winner:null,msg:'',awarded:false,
+  entKeys:playEnts.map(e=>e.key),botEnts,names:playEnts.map(e=>e.label),
+  isBot:playEnts.map(e=>!e.members.length)};
+ if(id==='ludo'){
+  const used=new Set([setupCfg.color]);const colors=playEnts.map((e,i)=>{
+   if(i===0)return setupCfg.color;
+   const picked=e.members.length?(HS.players.find(p=>p.id===e.members[0])||{}).color:null;
+   if(picked!=null&&!used.has(picked)){used.add(picked);return picked}
+   return null});
+  colors.forEach((c,i)=>{if(c!=null)return;
+   const rest=[0,1,2,3].filter(x=>!used.has(x))
+    .sort((a,b)=>Math.abs(((a-setupCfg.color+4)%4)-2)-Math.abs(((b-setupCfg.color+4)%4)-2));
+   colors[i]=rest[0];used.add(rest[0])});
+  g.colors=colors;g.pos=playEnts.map(()=>[-1,-1,-1,-1]);g.turn=0;g.dice=0;
+  g.lastRoll=playEnts.map(()=>0);g.sixStreak=0;g.ranks=[];g.rolling=false;g.moving=false;
+  g.msg=g.names[0]+' to roll — dice tap karo 🎲';
+ }
  if(id==='uno'){const cols=['red','yellow','green','blue'];g.deck=[];
   cols.forEach(c=>{for(let n=0;n<=9;n++)g.deck.push({c,v:String(n)});['⊘','⇄','+2'].forEach(v=>g.deck.push({c,v}))});
-  for(let i=0;i<4;i++)g.deck.push({c:'wild',v:'★'});shuffle(g.deck);
-  g.hands=ents.slice(0,4).map(()=>Array.from({length:7},()=>g.deck.pop()));
+  for(let i=0;i<4;i++){g.deck.push({c:'wild',v:'★'});g.deck.push({c:'wild',v:'+4'})}
+  shuffle(g.deck);
+  g.hands=playEnts.map(()=>Array.from({length:7},()=>g.deck.pop()));
   g.top=g.deck.pop();while(g.top.c==='wild'){g.deck.unshift(g.top);g.top=g.deck.pop()}
-  g.turn=0;g.dir=1;g.msg=entLabel(HS,0)+' to play'}
+  g.turn=0;g.dir=1;g.drew=null;g.unoPending=-1;g.msg=g.names[0]+' to play'}
  if(id==='draw'){g.drawer=0;g.round=0;const w=pick(WORDS);g.word=w[0];g.cat=w[1];g.blanks=w[0].replace(/[a-z]/gi,'_ ');g.endsAt=Date.now()+60000;g.strokes=[];g.chat=[];g.msg='🤖 AI ne word diya · '+entLabel(HS,0)+' drawing hai'}
  if(id==='tambola'){g.called=[];g.marked=ents.map(()=>[]);g.tickets=ents.map(()=>{const rows=[Array(9).fill(0),Array(9).fill(0),Array(9).fill(0)];
    for(let r=0;r<3;r++)shuffle([0,1,2,3,4,5,6,7,8]).slice(0,5).forEach(c=>{let n;do{n=c===8?80+rnd(11):c*10+1+rnd(10)}while(rows.flat().includes(n));rows[r][c]=n});return rows});
@@ -241,9 +309,169 @@ function startGame(id){
  if(id==='penalty'){g.turn=0;g.shots=0;g.goals=0;g.last=null;g.msg=entLabel(HS,0)+' shooting — aim karke SHOOT karo'}
  if(id==='fruit'){g.scores={};g.finished={};g.startsAt=Date.now()+3000;g.msg='3 second me start!'}
  if(id==='quiz'){const qs=shuffle([...QUIZ]).slice(0,10);g.qs=qs.map(q=>({q:q[0],opts:q[1]}));g.answers=qs.map(q=>q[2]);g.qi=0;g.turn=0;g.msg=entLabel(HS,0)+' to answer'}
- HS.g=g;HS.msg='';broadcast();
+ HS.g=g;HS.msg='';broadcast();scheduleBots();
 }
-function endGame(){stopFruit();if(isHost&&HS){HS.game=null;HS.g=null;HS.msg='Lobby — host agla game chune';broadcast()}else{leftGame=true;renderHub()}}
+/* ---- Ludo host engine (humans + bots, animated steps broadcast live) ---- */
+const LSTART=[0,13,26,39],LSAFE=[0,8,13,21,26,34,39,47];
+function ludoMovable(g,ei){return g.pos[ei].map((v,t)=>({v,t})).filter(({v})=>v<56&&(v>=0||g.dice===6)&&v+g.dice<=56)}
+function scheduleBots(){
+ if(!isHost||!HS||!HS.g||HS.g.winner)return;
+ const g=HS.g;
+ if(HS.game==='ludo'&&g.isBot[g.turn]&&!g.rolling&&!g.moving&&!g.ranks.includes(g.turn))
+  botLater(()=>{if(HS&&HS.g===g&&!g.winner&&g.isBot[g.turn])ludoRoll()},950);
+ if(HS.game==='uno'&&g.isBot[g.turn]&&g.unoPending<0)
+  botLater(()=>{if(HS&&HS.g===g&&!g.winner&&g.isBot[g.turn])unoBotTurn()},1100);
+}
+function ludoRoll(){
+ const g=HS.g;if(!g||g.rolling||g.moving||g.dice||g.winner)return;
+ g.rolling=true;g.msg=g.names[g.turn]+' dice ghuma raha hai…';broadcast();
+ let ticks=0;
+ const iv=setInterval(()=>{if(!HS||HS.g!==g){clearInterval(iv);return}
+  g.dice=1+rnd(6);broadcast();
+  if(++ticks>=7){clearInterval(iv);g.rolling=false;g.dice=1+rnd(6);
+   g.lastRoll[g.turn]=g.dice;ludoAfterRoll()}},90);
+ botTimers.push(iv);
+}
+function ludoAfterRoll(){
+ const g=HS.g,ei=g.turn;
+ if(g.dice===6){g.sixStreak++;
+  if(g.sixStreak>=3){g.msg='😱 Teen lagatar 6! '+g.names[ei]+' ki turn gayi';
+   g.dice=0;g.sixStreak=0;broadcast();
+   botLater(()=>ludoNext(),1200);return}}
+ else g.sixStreak=0;
+ const mv=ludoMovable(g,ei);
+ if(!mv.length){g.msg=g.names[ei]+' ko '+g.dice+' aaya — koi move nahi';broadcast();
+  botLater(()=>ludoNext(),1100);return}
+ g.msg=g.names[ei]+' ko '+g.dice+' aaya'+(g.isBot[ei]?'':' — token tap karo');
+ broadcast();
+ if(g.isBot[ei])botLater(()=>ludoMove(ludoAiPick(g,mv)),750);
+}
+function ludoAiPick(g,mv){const ei=g.turn,abs=(p,v)=>(v+LSTART[g.colors[p]])%52;
+ let best=mv[0],bs=-1e9;
+ mv.forEach(({v,t})=>{const dest=v<0?0:v+g.dice;let s=dest+Math.random()*6;
+  if(dest>=56)s+=40;if(v<0)s+=22;if(dest>=51&&dest<56)s+=16;
+  if(dest<51&&LSAFE.includes(abs(ei,dest)))s+=12;
+  if(dest<51&&!LSAFE.includes(abs(ei,dest)))
+   g.pos.forEach((pp,p)=>{if(p!==ei)pp.forEach(vv=>{
+    if(vv>=0&&vv<51&&abs(p,vv)===abs(ei,dest))s+=46})});
+  if(s>bs){bs=s;best={v,t}}});
+ return best.t}
+function ludoMove(t){
+ const g=HS.g,ei=g.turn;if(!g.dice||g.moving||g.rolling)return;
+ let v=g.pos[ei][t];if(v>=56||(v<0&&g.dice!==6)||v+g.dice>56)return;
+ g.moving=true;const steps=v<0?1:g.dice;let done=0;
+ const stepOnce=()=>{if(!HS||HS.g!==g)return;
+  g.pos[ei][t]=g.pos[ei][t]<0?0:g.pos[ei][t]+1;done++;broadcast();
+  if(done<steps){botLater(stepOnce,240);return}
+  g.moving=false;ludoFinishMove(t)};
+ stepOnce();
+}
+function ludoFinishMove(t){
+ const g=HS.g,ei=g.turn,v=g.pos[ei][t],abs=(p,vv)=>(vv+LSTART[g.colors[p]])%52;
+ let extra=g.dice===6,captured=false;
+ if(v<51&&!LSAFE.includes(abs(ei,v)))
+  g.pos.forEach((pp,p)=>{if(p!==ei)pp.forEach((vv,tt)=>{
+   if(vv>=0&&vv<51&&abs(p,vv)===abs(ei,v)){g.pos[p][tt]=-1;extra=true;captured=true;
+    g.msg='💥 '+g.names[ei]+' ne '+g.names[p]+' ka pawn kaat diya! Ek aur turn'}})});
+ if(v>=56){extra=true;if(!captured)g.msg='🏠 '+g.names[ei]+' ka pawn home! Ek aur turn'}
+ g.dice=0;
+ if(g.pos[ei].every(x=>x>=56)&&!g.ranks.includes(ei)){
+  g.ranks.push(ei);g.msg='🏆 '+g.names[ei]+' #'+g.ranks.length+' finish!';
+  const active=g.names.map((_,i)=>i).filter(i=>!g.ranks.includes(i));
+  if(active.length<=1){const rest=active.sort((a,b)=>
+    g.pos[b].reduce((s,x)=>s+Math.max(0,x),0)-g.pos[a].reduce((s,x)=>s+Math.max(0,x),0));
+   g.finalRanks=[...g.ranks,...rest];
+   award(g,g.names[g.finalRanks[0]]);
+   g.msg='🏆 '+g.names[g.finalRanks[0]]+' wins Ludo! Rankings: '+
+    g.finalRanks.map((p,i)=>'#'+(i+1)+' '+g.names[p]).join(' · ');
+   broadcast();return}
+  broadcast();botLater(()=>ludoNext(),1100);return}
+ if(!captured&&v<56)g.msg=extra?g.names[ei]+' ko ek aur turn — dice tap karo':'';
+ broadcast();
+ if(extra)scheduleBots();else ludoNext();
+}
+function ludoNext(){
+ const g=HS.g;if(!g||g.winner)return;
+ g.dice=0;g.sixStreak=0;
+ do{g.turn=(g.turn+1)%g.names.length}while(g.ranks.includes(g.turn));
+ g.msg=g.names[g.turn]+' to roll — dice tap karo 🎲';broadcast();scheduleBots();
+}
+/* ---- Uno host engine (official-style rules, bots, UNO call) ---- */
+const UCOLS=['red','yellow','green','blue'];
+function unoCan(g,card){return card.c==='wild'||card.c===g.top.c||card.v===g.top.v}
+function unoDrawCards(g,p,n){for(let i=0;i<n;i++){
+ if(!g.deck.length){UCOLS.forEach(c=>{for(let k=0;k<=9;k++)g.deck.push({c,v:String(k)});
+  ['⊘','⇄','+2'].forEach(v=>g.deck.push({c,v}))});
+  for(let k=0;k<4;k++){g.deck.push({c:'wild',v:'★'});g.deck.push({c:'wild',v:'+4'})}
+  shuffle(g.deck)}
+ g.hands[p].push(g.deck.pop())}}
+function unoAdvance(steps){
+ const g=HS.g;if(!g||g.winner)return;
+ g.turn=(g.turn+g.dir*steps+g.hands.length*2)%g.hands.length;g.drew=null;
+ g.msg=g.names[g.turn]+' to play';broadcast();scheduleBots();
+}
+function unoPlay(ei,i,color){
+ const g=HS.g;if(!g||g.winner||ei!==g.turn)return;
+ if(g.drew&&g.drew.ei===ei&&g.drew.index!==i)return;
+ const card=g.hands[ei][i];if(!card||!unoCan(g,card))return;
+ g.hands[ei].splice(i,1);g.drew=null;
+ if(card.c==='wild'){card.c=UCOLS.includes(color)?color:'red';
+  g.msg=g.names[ei]+' Wild! Colour is '+card.c}
+ g.top=card;
+ if(!g.hands[ei].length){
+  const pts=c=>c.c==='wild'?50:['⊘','⇄','+2'].includes(c.v)?20:+c.v||0;
+  g.scores[ei]=g.hands.reduce((s,h,p)=>p===ei?s:s+h.reduce((a,c)=>a+pts(c),0),0);
+  award(g,g.names[ei]);
+  g.msg='🏆 '+g.names[ei]+' wins Cards! '+g.scores[ei]+' points';
+  broadcast();return}
+ let steps=1,penalty=0;
+ if(card.v==='⇄'){g.dir*=-1;steps=g.hands.length===2?2:1;g.msg='⇄ Reverse!'}
+ if(card.v==='⊘'){steps=2;g.msg='⊘ Skip!'}
+ if(card.v==='+2')penalty=2;
+ if(card.v==='+4')penalty=4;
+ if(penalty){const nxt=(g.turn+g.dir+g.hands.length)%g.hands.length;
+  unoDrawCards(g,nxt,penalty);steps=2;
+  g.msg=(card.v==='+4'?'Wild +4! ':'+2! ')+g.names[nxt]+' ko '+penalty+' cards uthane pade'}
+ if(g.hands[ei].length===1){
+  if(g.isBot[ei]){
+   if(Math.random()<.85)g.msg='🔥 '+g.names[ei]+' says UNO!';
+   else{unoDrawCards(g,ei,2);g.msg='😂 '+g.names[ei]+' UNO bolna bhool gaya — +2 penalty'}
+   broadcast();botLater(()=>unoAdvance(steps),800);return}
+  g.unoPending=ei;g.msg='⚡ '+g.names[ei]+' ka ek card bacha — UNO! dabao!';
+  broadcast();
+  botLater(()=>{if(HS&&HS.g===g&&g.unoPending===ei){g.unoPending=-1;
+    unoDrawCards(g,ei,2);g.msg='😱 '+g.names[ei]+' UNO bolna bhool gaya — +2 penalty';
+    broadcast();botLater(()=>unoAdvance(steps),900)}},3300);
+  g.pendingSteps=steps;return}
+ broadcast();botLater(()=>unoAdvance(steps),650);
+}
+function unoDrawTurn(ei){
+ const g=HS.g;if(!g||g.winner||ei!==g.turn||g.drew)return;
+ unoDrawCards(g,ei,1);const di=g.hands[ei].length-1;
+ if(unoCan(g,g.hands[ei][di])){
+  if(g.isBot[ei]){g.msg=g.names[ei]+' ne card uthaya aur chal diya';broadcast();
+   botLater(()=>unoBotPlay(di),700)}
+  else{g.drew={ei,index:di};
+   g.msg='Uthaya card chal sakta hai — khelo ya Pass karo';broadcast()}}
+ else{g.msg=g.names[ei]+' ne card uthaya, nahi chala';broadcast();
+  botLater(()=>unoAdvance(1),900)}
+}
+function unoBotPlay(i){
+ const g=HS.g,ei=g.turn,hand=g.hands[ei];
+ if(hand[i].c==='wild'){const counts={};
+  hand.forEach(c=>{if(c.c!=='wild')counts[c.c]=(counts[c.c]||0)+1});
+  unoPlay(ei,i,Object.entries(counts).sort((a,b)=>b[1]-a[1])[0]?.[0]||'red')}
+ else unoPlay(ei,i);
+}
+function unoBotTurn(){
+ const g=HS.g,ei=g.turn,hand=g.hands[ei];
+ const idxs=hand.map((c,i)=>unoCan(g,c)?i:-1).filter(i=>i>=0);
+ if(!idxs.length){unoDrawTurn(ei);return}
+ const score=c=>c.v==='+4'?5:c.v==='+2'?4:['⊘','⇄'].includes(c.v)?3:c.c==='wild'?-2:1;
+ idxs.sort((a,b)=>score(hand[b])-score(hand[a]));
+ unoBotPlay(Math.random()<.12?pick(idxs):idxs[0]);
+}
+function endGame(){stopFruit();stopBots();if(isHost&&HS){HS.game=null;HS.g=null;HS.msg='Lobby — host agla game chune';broadcast()}else{leftGame=true;renderHub()}}
 function award(g,label){
  if(g.awarded)return;g.awarded=true;g.winner=label;
  if(HS.mode==='table'){HS.leader[label]=(HS.leader[label]||0)+100;
@@ -257,37 +485,19 @@ function gameAction(a,p){
  if(g.winner&&a.type!=='endGame')return;
  if(a.type==='endGame'){if(p.id===HS.hostId){HS.game=null;HS.g=null;HS.msg='Lobby — host agla game chune';broadcast()}return}
  if(HS.game==='ludo'){
-  if(ei!==g.turn||g.winner)return;
-  if(a.type==='roll'&&!g.dice){g.dice=1+rnd(6);
-   const mv=g.pos[ei].map((v,t)=>({v,t})).filter(({v})=>v<56&&(v>=0||g.dice===6)&&v+g.dice<=56);
-   if(!mv.length){g.msg=label+' rolled '+g.dice+' — no move';const d=g.dice;g.dice=0;g.turn=(g.turn+1)%g.pos.length;broadcast();return}
-   g.msg=label+' rolled '+g.dice+' — token tap karo';broadcast()}
-  if(a.type==='move'&&g.dice){const t=a.token;if(t!==0&&t!==1)return;let v=g.pos[ei][t];if(v>=56||(v<0&&g.dice!==6)||v+g.dice>56)return;
-   v=v<0?0:v+g.dice;g.pos[ei][t]=v;let extra=g.dice===6;
-   const abs=(pp,vv)=>(vv+[0,13,26,39][pp])%52,SAFE=[0,8,13,21,26,34,39,47];
-   if(v<51&&!SAFE.includes(abs(ei,v)))g.pos.forEach((pp,pi)=>{if(pi!==ei)pp.forEach((vv,tt)=>{if(vv>=0&&vv<51&&abs(pi,vv)===abs(ei,v)){g.pos[pi][tt]=-1;extra=true;g.msg=label+' ne '+entLabel(HS,pi)+' ko capture kiya! 💥'}})});
-   if(g.pos[ei].every(x=>x>=56)){award(g,label);g.msg=label+' wins Ludo!'}
-   else if(!extra){g.turn=(g.turn+1)%g.pos.length;g.msg=entLabel(HS,g.turn)+' to roll'}
-   else g.msg=label+' ko ek aur turn';
-   g.dice=0;broadcast()}
+  if(ei!==g.turn||g.winner||g.isBot[ei])return;
+  if(a.type==='roll')ludoRoll();
+  if(a.type==='move'&&Number.isInteger(a.token)&&a.token>=0&&a.token<=3)ludoMove(a.token);
  }
  if(HS.game==='uno'){
-  if(ei!==g.turn||g.winner)return;
-  const can=c=>c.c==='wild'||c.c===g.top.c||c.v===g.top.v;
-  const adv=steps=>{g.turn=(g.turn+g.dir*steps+g.hands.length*2)%g.hands.length;g.msg=entLabel(HS,g.turn)+' to play'};
-  if(a.type==='draw'){if(!g.deck.length){const cols=['red','yellow','green','blue'];cols.forEach(c=>{for(let n=0;n<=9;n++)g.deck.push({c,v:String(n)});['⊘','⇄','+2'].forEach(v=>g.deck.push({c,v}))});for(let i=0;i<4;i++)g.deck.push({c:'wild',v:'★'});shuffle(g.deck)}g.hands[ei].push(g.deck.pop());g.msg=label+' ne card uthaya';adv(1);broadcast()}
-  if(a.type==='play'){const card=g.hands[ei][a.index];if(!card||!can(card))return;
-   g.hands[ei].splice(a.index,1);
-   if(card.c==='wild')card.c=['red','yellow','green','blue'].includes(a.color)?a.color:'red';
-   g.top=card;
-   if(!g.hands[ei].length){award(g,label);g.msg=label+' wins Cards!';broadcast();return}
-   if(g.hands[ei].length===1)g.msg=label+' says UNO! 🔥';
-   let steps=1;
-   if(card.v==='⇄'){g.dir*=-1;if(g.hands.length===2)steps=2}
-   if(card.v==='⊘')steps=2;
-   if(card.v==='+2'){const nxt=(g.turn+g.dir+g.hands.length)%g.hands.length;
-    for(let i=0;i<2;i++)if(g.deck.length)g.hands[nxt].push(g.deck.pop());steps=2;g.msg=entLabel(HS,nxt)+' draws 2'}
-   adv(steps);broadcast()}
+  if(g.winner)return;
+  if(a.type==='unoCall'&&g.unoPending===ei){g.unoPending=-1;
+   g.msg='🔥 '+g.names[ei]+' says UNO!';broadcast();
+   const steps=g.pendingSteps||1;botLater(()=>unoAdvance(steps),700);return}
+  if(ei!==g.turn||g.isBot[ei]||g.unoPending>=0)return;
+  if(a.type==='draw')unoDrawTurn(ei);
+  if(a.type==='pass'&&g.drew&&g.drew.ei===ei){g.msg=g.names[ei]+' ne pass kiya';unoAdvance(1)}
+  if(a.type==='play'&&Number.isInteger(a.index))unoPlay(ei,a.index,a.color);
  }
  if(HS.game==='draw'){
   if(a.type==='stroke'&&ei===g.drawer&&Array.isArray(a.points)){
@@ -367,7 +577,7 @@ function winnerHtml(g){
  ${state.mode==='table'&&state.coupon?`<div class="g-coupon">🎁 Winner coupon<br>${esc(state.coupon)}<br><small>Billing pe owner confirm karega</small></div>`:''}
  ${isHost?`<div class="g-row" style="justify-content:center"><button class="g-btn primary" id="gRematch">Rematch</button><button class="g-btn" id="gLobby">Lobby</button></div>`:'<p class="g-note">Host rematch/lobby choose karega</p>'}</div>`;
 }
-function bindWinner(){const r=$('#gRematch');if(r)r.onclick=()=>startGame(state.game);
+function bindWinner(){const r=$('#gRematch');if(r)r.onclick=()=>beginGame(state.game);
  const l=$('#gLobby');if(l)l.onclick=()=>sendAction({type:'endGame'})}
 function pills(items){return `<div class="g-score">${items.join('')}</div>`}
 function renderGame(){
@@ -376,27 +586,49 @@ function renderGame(){
  if(game==='fruit'&&!g.winner){renderFruit(g,ents);return}
  let body='';
  if(game==='ludo'){
-  const movable=g.dice&&ei===g.turn?new Set(g.pos[ei].map((v,t)=>({v,t})).filter(({v})=>v<56&&(v>=0||g.dice===6)&&v+g.dice<=56).map(({t})=>ei+'-'+t)):new Set();
-  body=`<div class="g-legend">${ents.slice(0,4).map((e,i)=>`<span class="g-pill ${g.turn===i?'on':''}"><i style="background:${VIZ.LUDO_HEX[VIZ.LUDO_COLS[i]]}"></i>${esc(e.label)} · home ${g.pos[i].filter(v=>v>=56).length}/2</span>`).join('')}</div>`
-  +VIZ.ludoBoard(g.pos,g.turn,movable)
-  +`<div class="g-row" style="align-items:center;justify-content:center">${VIZ.diceFace(g.dice)}
-  <button class="g-btn primary" id="sRoll" ${ei===g.turn&&!g.dice&&!g.winner?'':'disabled'} style="font-size:17px;padding:14px 24px">🎲 Roll dice</button>
-  <span class="g-msg">${esc(g.msg||'')}</span></div>
-  <p class="g-note" style="text-align:center">6 aaye toh pawn bahar · chamakta pawn tap karo · ★ safe cell</p>`+winnerHtml(g);
+  const movable=g.dice&&ei===g.turn&&!g.moving&&!g.rolling
+   ?new Set(g.pos[ei].map((v,t)=>({v,t})).filter(({v})=>v<56&&(v>=0||g.dice===6)&&v+g.dice<=56).map(({t})=>ei+'-'+t))
+   :new Set();
+  const corner=i=>{const isTurn=g.turn===i&&!g.ranks.includes(i);
+   return `<div class="g-corner ${isTurn?'turn':''}" style="--pc:${VIZ.LUDO_HEX[VIZ.LUDO_COLS[g.colors[i]]]}">
+    <span class="g-cpin">${VIZ.pawnSvg(VIZ.LUDO_COLS[g.colors[i]])}</span>
+    <span class="g-cname">${esc(g.names[i])}${i===ei?' (you)':''}${g.ranks.includes(i)?' 🏅#'+(g.ranks.indexOf(i)+1):''}<small>home ${g.pos[i].filter(v=>v>=56).length}/4</small></span>
+    <button class="g-dicebox ${g.rolling&&isTurn?'rolling':''}" data-sdice="${i}"
+     ${i===ei&&isTurn&&!g.dice&&!g.rolling&&!g.moving&&!g.winner?'':'disabled'} aria-label="${esc(g.names[i])} dice">${VIZ.diceFace(isTurn&&g.dice?g.dice:(g.lastRoll||[])[i])}</button>
+   </div>`};
+  const idx=g.names.map((_,i)=>i);
+  const top=idx.filter(i=>g.colors[i]===1||g.colors[i]===2).sort((a,b)=>g.colors[a]-g.colors[b]);
+  const bottom=idx.filter(i=>g.colors[i]===0||g.colors[i]===3).sort((a,b)=>g.colors[a]-g.colors[b]);
+  body=`<div class="g-corners">${top.map(corner).join('')||'<span></span>'}</div>
+  <div class="g-ludowrap">${VIZ.ludoBoard(g.pos,g.turn,movable,g.colors)}
+   ${movable.size?'<div class="g-tokenhint">👆 Select your token to move</div>':''}</div>
+  <div class="g-corners">${bottom.map(corner).join('')}</div>
+  <p class="g-msg" style="text-align:center">${esc(g.msg||'')}</p>
+  <p class="g-note" style="text-align:center">6 = pawn bahar + extra turn · capture/finish pe extra · ★ safe · teen lagatar 6 = turn gaya</p>`
+  +winnerHtml(g);
   shellSync(TITLES[game],body);
-  const r=$('#sRoll');if(r)r.onclick=()=>sendAction({type:'roll'});
+  const db=$('[data-sdice="'+ei+'"]');if(db&&!db.disabled)db.onclick=()=>sendAction({type:'roll'});
   $$('.g-pawn.movable').forEach(el=>el.onclick=()=>sendAction({type:'move',token:+el.dataset.t}));
  }
  if(game==='uno'){
   const hand=priv.hand||[],can=c=>c.c==='wild'||c.c===g.top.c||c.v===g.top.v;
-  body=VIZ.unoTable({ps:ents.slice(0,4).map(e=>e.label),counts:ents.slice(0,4).map((_,i)=>g.handCounts?g.handCounts[i]:0),
-   turn:g.turn,dir:g.dir,top:g.top,hand,playable:hand.map(c=>ei===g.turn&&can(c)&&!g.winner),my:ei,
-   msg:g.msg||'',canDraw:ei===g.turn&&!g.winner,spectate:ei<0||ei>3})
+  const drewMine=g.drew&&g.drew.ei===ei;
+  body=VIZ.unoTable({ps:g.names,counts:g.names.map((_,i)=>g.handCounts?g.handCounts[i]:0),
+   turn:g.turn,dir:g.dir,top:g.top,hand,
+   playable:hand.map((c,i)=>ei===g.turn&&can(c)&&!g.winner&&(!drewMine||i===g.drew.index)),
+   my:ei,msg:g.msg||'',canDraw:ei===g.turn&&!g.winner&&!drewMine&&g.unoPending<0,
+   spectate:ei<0,
+   extraHtml:g.unoPending===ei?'<button class="g-unobtn" id="sUno">UNO!</button>':''})
+  +(drewMine?`<div class="g-row" style="justify-content:center">
+     <span class="g-pill on">Uthaya hua card chal sakta hai toh tap karo</span>
+     <button class="g-btn dark" id="sPass">Pass ➜</button></div>`:'')
   +`<div id="sWild"></div>`+winnerHtml(g);
   shellSync(TITLES[game],body);
   const dr=$('#uDrawPile');if(dr)dr.onclick=()=>sendAction({type:'draw'});
+  const pa=$('#sPass');if(pa)pa.onclick=()=>sendAction({type:'pass'});
+  const ub=$('#sUno');if(ub)ub.onclick=()=>sendAction({type:'unoCall'});
   $$('.g-uhandfan .g-ucard').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;
-   if(hand[i].c==='wild'){$('#sWild').innerHTML=`<p class="g-msg" style="text-align:center">Colour chuno:</p><div class="g-uwildpick">${['red','yellow','green','blue'].map(c=>`<button data-col="${c}" style="background:${{red:'#e03131',yellow:'#f5b301',green:'#2f9e44',blue:'#1971c2'}[c]}" aria-label="${c}"></button>`).join('')}</div>`;
+   if(hand[i].c==='wild'){$('#sWild').innerHTML=`<div class="g-wildoverlay"><p class="g-msg" style="color:#fff">Colour chuno:</p><div class="g-uwildpick">${['red','yellow','green','blue'].map(c=>`<button data-col="${c}" style="background:${{red:'#e03131',yellow:'#f5b301',green:'#2f9e44',blue:'#1971c2'}[c]}" aria-label="${c}"></button>`).join('')}</div></div>`;
     $$('#sWild [data-col]').forEach(x=>x.onclick=()=>sendAction({type:'play',index:i,color:x.dataset.col}))}
    else sendAction({type:'play',index:i})});
  }

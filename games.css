@@ -145,3 +145,49 @@ canvas.g-draw{background:#fff;border:2px solid #e8d2ba;height:320px}
 .g-wordbanner b{font-size:30px;color:#ffe066;letter-spacing:1px}
 .g-blanks{font-size:26px;letter-spacing:5px;font-weight:900;text-align:center}
 @media(max-width:420px){.g-pitch{height:360px}.g-utable{min-height:500px}.g-ucard.g-uhand{width:52px;height:76px;margin-left:-19px}.g-uopp{max-width:38%}.g-tnum-big{width:84px;height:84px;font-size:40px}}
+
+/* ===== v4 Ludo King flow + official Uno ===== */
+.g-setup{background:linear-gradient(160deg,#123a8f,#0b2560);border:3px solid #f5b301;border-radius:24px;padding:22px 16px;margin:14px auto;max-width:460px;text-align:center;box-shadow:0 16px 36px rgba(10,30,90,.35)}
+.g-setuptitle{color:#ffd43b;font-weight:900;font-size:27px;letter-spacing:1px;text-shadow:0 2px 0 #7a4d00;margin-bottom:16px}
+.g-opt{display:flex;align-items:center;gap:12px;width:100%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25);color:#fff;font-weight:900;font-size:20px;border-radius:16px;padding:15px 16px;margin:9px 0;cursor:pointer;text-align:left}
+.g-opt small{color:#bcd2ff;font-size:13px;font-weight:700}
+.g-opt.on{border-color:#ffd43b;background:rgba(255,212,59,.16)}
+.g-radio{width:30px;height:30px;flex:none;border:3px solid #ffd43b;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#0b2560;background:transparent;font-size:17px}
+.g-opt.on .g-radio{background:#ffd43b}
+.g-next{background:linear-gradient(#3b82f6,#1d4ed8);color:#fff;border:2.5px solid #ffd43b;font-size:19px;padding:13px 38px;border-radius:14px;margin-top:12px;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.g-colpick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0 4px}
+.g-colbtn{background:rgba(255,255,255,.08);border:2px solid transparent;border-radius:16px;padding:10px 2px 8px;cursor:pointer;color:#fff;font-weight:800;text-transform:capitalize;display:flex;flex-direction:column;align-items:center;gap:5px}
+.g-colbtn.on{border-color:#ffd43b;background:rgba(255,212,59,.16)}
+.g-pin{width:42px;display:block}.g-pin svg{width:100%;display:block}
+.g-colring{width:30px;height:30px;border:3px solid;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:16px}
+.g-corners{display:flex;justify-content:space-between;gap:8px;width:min(94vw,470px);margin:6px auto;min-height:56px}
+.g-corner{display:flex;align-items:center;gap:7px;background:#fff;border:2.5px solid #e8d2ba;border-radius:16px;padding:5px 8px;box-shadow:0 4px 12px rgba(90,50,20,.1)}
+.g-corner.turn{border-color:var(--pc);box-shadow:0 0 0 3px color-mix(in srgb,var(--pc) 35%,transparent),0 6px 16px rgba(90,50,20,.2)}
+.g-cpin{width:24px;flex:none}.g-cpin svg{width:100%;display:block}
+.g-cname{font-weight:900;font-size:14px;line-height:1.1}.g-cname small{display:block;color:#7a5c48;font-size:11px}
+.g-dicebox{background:#fff5f5;border:2.5px solid var(--pc,#221610);border-radius:13px;padding:3px;cursor:pointer;line-height:0}
+.g-dicebox .g-diceface{width:42px;height:42px;border:0;box-shadow:none;padding:5px}
+.g-dicebox:not(:disabled){animation:gpawn .6s ease-in-out infinite alternate}
+.g-dicebox.rolling{animation:gdice .12s linear infinite}
+.g-dicebox:disabled{opacity:.85;cursor:default}
+@keyframes gdice{0%{transform:rotate(-9deg) scale(1.06)}50%{transform:rotate(9deg) scale(1.12)}100%{transform:rotate(-9deg) scale(1.06)}}
+.g-ludowrap{position:relative;width:min(94vw,470px);margin:0 auto}
+.g-ludowrap .g-ludo{width:100%;margin:0}
+.g-tokenhint{position:absolute;left:50%;top:44%;transform:translateX(-50%);background:rgba(34,22,16,.88);color:#ffe066;font-weight:900;padding:8px 16px;border-radius:999px;font-size:15px;z-index:8;pointer-events:none;white-space:nowrap;animation:gpawn .6s ease-in-out infinite alternate}
+.g-pawn{transition:left .2s ease,top .2s ease}
+.g-pawn.movable{transition:none}
+/* Uno v4 */
+.g-udir{display:flex;flex-direction:column;color:#ffe066;font-size:19px;line-height:.85;animation:none}
+.g-udir span{display:block;text-shadow:0 2px 6px rgba(0,0,0,.5)}
+.g-udir.cw span:first-child{transform:rotate(0)} .g-udir.cw span:last-child{transform:rotate(180deg)}
+.g-udir.ccw span:first-child{transform:rotate(180deg)} .g-udir.ccw span:last-child{transform:rotate(0)}
+.g-uoval.long b{font-size:17px}
+.g-ucard.big .g-uoval.long b{font-size:22px}
+.g-unobtn{position:absolute;right:12px;bottom:118px;z-index:9;width:82px;height:82px;border-radius:50%;border:4px solid #fff;background:radial-gradient(circle at 35% 30%,#ff8787,#e03131 70%);color:#fff;font-weight:900;font-size:21px;cursor:pointer;box-shadow:0 12px 26px rgba(0,0,0,.45);animation:gpawn .45s ease-in-out infinite alternate}
+.g-wildoverlay{background:rgba(10,20,10,.82);border-radius:20px;padding:14px;margin:10px 0;text-align:center}
+.g-uwildpick button{width:58px;height:58px}
+.g-uopp.turn .g-uname{color:#ffe066}
+.g-uopp .g-uavatar{position:relative}
+.g-uopp.turn .g-uavatar::after{content:'';position:absolute;inset:-7px;border:3px solid #ffe066;border-top-color:transparent;border-radius:50%;animation:gspin 1.6s linear infinite}
+.g-udrawpile.pulse .g-ucard{animation:gpawn .55s ease-in-out infinite alternate;box-shadow:0 0 0 4px #ffe066,4px 4px 0 #ced4da}
+@media(max-width:420px){.g-setuptitle{font-size:23px}.g-opt{font-size:18px}.g-corner{padding:4px 6px}.g-cname{font-size:12px}.g-dicebox .g-diceface{width:36px;height:36px}.g-unobtn{width:72px;height:72px;bottom:108px}}

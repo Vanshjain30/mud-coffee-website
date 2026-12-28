@@ -121,3 +121,23 @@ sync; Fruit timers stop on leave/end; Penalty locks after finish; host
 takeover restarts Quiz too; lobby name/table inputs survive live updates;
 mobile topbar fits 390px (Share hidden on small screens); 2048 swipe no
 longer scrolls the page; MQTT CDN fallback added.
+
+## Games v4 (Ludo King flow + official-style Uno)
+- **Ludo:** SELECT PLAYERS 2/3/4 → SELECT YOUR COLOR (pin pawns) → PLAY.
+  Four pawns per player on the classic 15×15 board, names + dice box at each
+  player's corner, tap dice (animated roll), movable pawns pulse with
+  "Select your token" hint, pawn walks step-by-step, capture/safe-star/
+  home-column/exact finish, extra turn on 6/capture/finish, three
+  consecutive 6s forfeits the turn, finish rankings. Solo fills with smart
+  bots; Friends/Table host picks player count + bots-fill, guests pick their
+  colour in the lobby (no duplicates), bots fill empty seats.
+- **Uno-type Cards:** official-app style table (opponents top/left/right with
+  avatars + card backs + counts, direction arrows, discard + draw pile,
+  fanned hand, playable cards glow/lift, turn glow). Rules: match
+  colour/number/action, Skip, Reverse (acts as Skip in 2P), +2, Wild,
+  Wild +4, draw-then-play-or-pass, UNO! button when 1 card left
+  (forget = +2 penalty), winner scores opponents' hand points.
+  2/3/4 players solo vs bots and in sync rooms (private hands).
+- Still lazy-loaded, original CSS/SVG art only, no copied logos/assets.
+  Sync transport unchanged (public demo MQTT brokers; production step =
+  Supabase Realtime/private MQTT before selling).

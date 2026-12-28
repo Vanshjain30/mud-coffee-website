@@ -1,4 +1,4 @@
-/* Mud Coffee Games v3 — lazy-loaded on Play tap. Solo AI local/offline; Friends/Table real multi-phone sync via games-sync.js (MQTT, loaded only for multiplayer). */
+/* Mud Coffee Games v4 — lazy-loaded on Play tap. Solo AI local/offline; Friends/Table real multi-phone sync via games-sync.js (MQTT, loaded only for multiplayer). */
 (function(){
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -10,7 +10,7 @@ function stopAll(){timers.forEach(clearInterval);timers=[];if(raf)cancelAnimatio
 function later(fn,ms){const t=setTimeout(fn,ms);timers.push(t);return t}
 function every(fn,ms){const t=setInterval(fn,ms);timers.push(t);return t}
 const ICON={ludo:'🎲',fruit:'🍉',uno:'🃏',penalty:'⚽',g2048:'🧩',draw:'✏️',tambola:'🎟️',tod:'🔥',quiz:'🧠'};
-const SOLO=[['ludo','Ludo vs AI','Race 2 tokens home. Smart AI, fair fight.'],['fruit','Fruit Slice','Slice fruits, dodge bombs, beat AI score.'],['uno','Cards vs AI','Uno-type colour cards vs AI.'],['penalty','Penalty Shootout','5 shots, then defend vs AI.'],['g2048','2048 Puzzle','Swipe and merge to 2048.'],['draw','Draw & Guess vs AI','AI word dega — draw karo, AI guess karega.']];
+const SOLO=[['ludo','Ludo vs AI','2-4 players, colour chuno, 4 pawns. Smart bots.'],['fruit','Fruit Slice','Slice fruits, dodge bombs, beat AI score.'],['uno','Cards vs AI','2-4 players, official-style rules vs bots.'],['penalty','Penalty Shootout','5 shots, then defend vs AI.'],['g2048','2048 Puzzle','Swipe and merge to 2048.'],['draw','Draw & Guess vs AI','AI word dega — draw karo, AI guess karega.']];
 const FRIENDS=[['ludo','Ludo','2–4 friends, sab ke phone pe live'],['uno','Uno-type Cards','2–4 friends, sab ke phone pe live'],['draw','Draw & Guess','Skribbl-type drawing + guessing'],['tambola','Tambola','Tickets + caller for the group'],['tod','Truth or Dare','Café Edition, safe & funny'],['penalty','Penalty Tournament','Everyone shoots, champion wins'],['fruit','Fruit Slice Battle','Take turns, highest score wins']];
 const TABLE=[['tambola','Tambola','All tables, one caller'],['ludo','Ludo Table Battle','Table teams race home'],['fruit','Fruit Slice Score Race','Table total score race'],['penalty','Penalty Tournament','Table champion vs champion'],['draw','Draw & Guess Table','One table draws, other guesses'],['quiz','Quiz Battle','Table vs table questions'],['uno','Uno Table War','Table teams, card war']];
 let syncLoading=false,syncCbs=[];
@@ -78,7 +78,8 @@ function ludoCoord(p,v){ // v: -1 base handled separately, 0..50 track, 51..55 h
 function pawnSvg(color){return `<svg viewBox="0 0 40 48" aria-hidden="true"><path d="M20 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z" fill="${LUDO_HEX[color]}" stroke="#fff" stroke-width="2.5"/><path d="M11 40c1-9 4-14 9-14s8 5 9 14z" fill="${LUDO_HEX[color]}" stroke="#fff" stroke-width="2.5"/><ellipse cx="20" cy="42" rx="11" ry="4" fill="${LUDO_HEX[color]}" stroke="#fff" stroke-width="2.5"/><circle cx="16.5" cy="9" r="3" fill="rgba(255,255,255,.75)"/></svg>`}
 function diceFace(n){const pips={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]}[n]||[];
  return `<span class="g-diceface" aria-label="dice ${n||''}">${Array.from({length:9},(_,i)=>`<i class="${pips.includes(i)?'on':''}"></i>`).join('')}</span>`}
-function ludoBoard(pos,turn,movable){ // movable: Set of "p-t"
+function ludoBoard(pos,turn,movable,colors){ // movable: Set of "p-t"; colors[p]=quadrant index 0red 1blue 2yellow 3green
+ colors=colors||pos.map((_,i)=>i);
  let cells='';
  for(let r=0;r<15;r++)for(let c=0;c<15;c++){
   let cls='g-lcell',style='';
@@ -99,15 +100,16 @@ function ludoBoard(pos,turn,movable){ // movable: Set of "p-t"
  const seen={};let pawns='';
  pos.forEach((pp,p)=>{if(p>3)return;pp.forEach((v,t)=>{
   let x,y;
-  if(v<0){const[br,bc]=LUDO_BASE[p];const off=[[-1,-1],[-1,1],[1,-1],[1,1]][t%4];x=(bc+off[1]*0.85+0.5)/15*100;y=(br+off[0]*0.85+0.5)/15*100}
-  else{const[r,c]=ludoCoord(p,v);const key=r+','+c;const n=seen[key]=(seen[key]||0)+1;const off=(n-1)*1.6;x=(c+0.5)/15*100+off-0.8;y=(r+0.5)/15*100}
+  const ci=colors[p];
+  if(v<0){const[br,bc]=LUDO_BASE[ci];const off=[[-1,-1],[-1,1],[1,-1],[1,1]][t%4];x=(bc+off[1]*0.85+0.5)/15*100;y=(br+off[0]*0.85+0.5)/15*100}
+  else{const[r,c]=v>=56?[7+[-.55,-.55,.55,.55][t%4],7+[-.55,.55,-.55,.55][t%4]]:ludoCoord(ci,v);const key=r+','+c;const n=seen[key]=(seen[key]||0)+1;const off=(n-1)*1.6;x=(c+0.5)/15*100+off-0.8;y=(r+0.5)/15*100}
   const mv=movable&&movable.has(p+'-'+t);
-  pawns+=`<button class="g-pawn ${mv?'movable':''}" data-p="${p}" data-t="${t}" style="left:${x}%;top:${y}%" aria-label="${LUDO_COLS[p]} pawn ${t+1}${v<0?' in base':''}">${pawnSvg(LUDO_COLS[p])}</button>`;
+  pawns+=`<button class="g-pawn ${mv?'movable':''}" data-p="${p}" data-t="${t}" style="left:${x}%;top:${y}%" aria-label="${LUDO_COLS[ci]} pawn ${t+1}${v<0?' in base':''}">${pawnSvg(LUDO_COLS[ci])}</button>`;
  })});
  return `<div class="g-ludo"><div class="g-lgrid">${cells}</div>${boxes}<div class="g-lcentre"></div>${pawns}</div>`;
 }
-function unoCardHtml(card,attrs,cls){const v=esc(card.v);
- return `<button class="g-ucard ${esc(card.c)} ${cls||''}" ${attrs||''}><span class="g-ucorner tl">${v}</span><span class="g-uoval"><b>${v}</b></span><span class="g-ucorner br">${v}</span></button>`}
+function unoCardHtml(card,attrs,cls){const v=esc(card.v);const long=String(card.v).length>2?' long':'';
+ return `<button class="g-ucard ${esc(card.c)} ${cls||''}" ${attrs||''}><span class="g-ucorner tl">${v}</span><span class="g-uoval${long}"><b>${v}</b></span><span class="g-ucorner br">${v}</span></button>`}
 function unoBackHtml(){return `<span class="g-ucard back"><span class="g-uoval"><b>☕</b></span></span>`}
 function unoTable(o){ // {ps,counts,turn,dir,top,hand,playable[],my,msg,drawLabel,canDraw,spectate}
  const opps=o.ps.map((p,i)=>({p,i})).filter(x=>x.i!==o.my);
@@ -123,10 +125,11 @@ function unoTable(o){ // {ps,counts,turn,dir,top,hand,playable[],my,msg,drawLabe
  return `<div class="g-utable">
   <div class="g-ufelt"></div>${oppHtml}
   <div class="g-ucentre">
-   <button class="g-udrawpile" id="uDrawPile" ${o.canDraw?'':'disabled'} aria-label="Pick a card">${unoBackHtml()}<span>${noPlay?'👉 Pick a card':'Pick'}</span></button>
+   <button class="g-udrawpile ${noPlay?'pulse':''}" id="uDrawPile" ${o.canDraw?'':'disabled'} aria-label="Pick a card">${unoBackHtml()}<span>${noPlay?'👉 Pick a card':'Pick'}</span></button>
    <div class="g-udiscard">${unoCardHtml(o.top,'disabled','big')}</div>
-   <div class="g-udir" title="Direction">${o.dir>=0?'↻':'↺'}</div>
+   <div class="g-udir ${o.dir>=0?'cw':'ccw'}" title="Direction"><span>➤</span><span>➤</span></div>
   </div>
+  ${o.extraHtml||''}
   <div class="g-ucolour">Colour: <span class="g-uchip ${esc(o.top.c)}"></span> ${esc(o.top.c)}</div>
   <p class="g-umsg">${esc(o.msg||'')}</p>
   ${o.spectate?'<p class="g-note" style="text-align:center">Tum is round me spectate kar rahe ho — agla round kheloge.</p>'
@@ -163,47 +166,155 @@ function penaltyScene(o){ // {keeper:'idle|dive0..8', ball:{x,y,shot}, aim:{x,y}
 const DRAW_WORDS=[['pizza','Food'],['coffee cup','Café'],['burger','Food'],['ice cream','Food'],['birthday cake','Food'],['banana','Food'],['apple','Food'],['sandwich','Food'],['popcorn','Food'],['donut','Food'],['teapot','Café'],['croissant','Café'],['milkshake','Café'],['pancakes','Food'],['cheese','Food'],['egg','Food'],['carrot','Food'],['watermelon','Food'],['strawberry','Food'],['lemon','Food'],
 ['elephant','Animal'],['dog','Animal'],['cat','Animal'],['fish','Animal'],['butterfly','Animal'],['penguin','Animal'],['owl','Animal'],['rabbit','Animal'],['turtle','Animal'],['snake','Animal'],['monkey','Animal'],['horse','Animal'],['duck','Animal'],['bear','Animal'],['frog','Animal'],
 ['bicycle','Daily'],['umbrella','Daily'],['guitar','Music'],['train','Travel'],['house','Daily'],['car','Travel'],['flower','Nature'],['rocket','Space'],['book','Daily'],['phone','Daily'],['tree','Nature'],['boat','Travel'],['airplane','Travel'],['bus','Travel'],['clock','Daily'],['key','Daily'],['glasses','Daily'],['hat','Daily'],['shoes','Daily'],['chair','Daily'],['table','Café'],['lamp','Daily'],['camera','Daily'],['balloon','Fun'],['kite','Fun'],['crown','Fun'],['star','Nature'],['moon','Nature'],['sun','Nature'],['cloud','Nature'],['rainbow','Nature'],['mountain','Nature'],['beach','Nature'],['snowman','Fun'],['robot','Fun'],['ghost','Fun'],['dragon','Fun'],['castle','Fun'],['treasure','Fun'],['football','Sport'],['cricket bat','Sport'],['tennis','Sport'],['swimming pool','Sport'],['skateboard','Sport'],['tent','Travel'],['bridge','Travel'],['lighthouse','Travel'],['school','Daily'],['hospital','Daily'],['market','Daily'],['garden','Nature'],['waterfall','Nature'],['volcano','Nature'],['island','Nature'],['desert','Nature'],['piano','Music'],['drum','Music'],['violin','Music'],['microphone','Music'],['headphones','Music'],['television','Daily'],['computer','Daily'],['watch','Daily'],['bag','Daily'],['scissors','Daily'],['toothbrush','Daily'],['mirror','Daily'],['candle','Daily'],['gift','Fun'],['party','Fun'],['magic wand','Fun'],['superhero','Fun'],['pirate','Fun'],['astronaut','Space'],['planet','Space'],['telescope','Space']];
-const VIZ={ludoBoard,diceFace,unoTable,unoCardHtml,penaltyScene,LUDO_COLS,LUDO_HEX,DRAW_WORDS};
+const VIZ={ludoBoard,diceFace,unoTable,unoCardHtml,pawnSvg,penaltyScene,LUDO_COLS,LUDO_HEX,DRAW_WORDS};
 
-/* ---------- LUDO (classic 15x15 board, 2 pawns each, capture/safe/exact finish) ---------- */
+/* ---------- LUDO v4 (Ludo King flow: players -> colour -> 4 pawns, animated) ---------- */
 function ludo(){
- const ps=mode==='solo'?['You','AI Dost']:players().slice(0,4);
- let pos=ps.map(()=>[-1,-1]), turn=0, dice=0, msg=ps[0]+' to roll';
- const abs=(p,v)=>(v+LUDO_START[p])%52;
- function movable(p){return pos[p].map((v,t)=>({v,t})).filter(({v})=>v<56&&(v>=0||dice===6)&&v+dice<=56)}
- function render(){
-  const mv=dice?new Set(movable(turn).map(({t})=>turn+'-'+t)):new Set();
-  shell('🎲 Ludo',mode==='solo'?'You 🔴 vs AI Dost 🔵 · balanced, not easy':ps.join(' vs '),`
-  <div class="g-legend">${ps.map((p,i)=>`<span class="g-pill ${turn===i?'on':''}"><i style="background:${LUDO_HEX[LUDO_COLS[i]]}"></i>${esc(p)} · home ${pos[i].filter(v=>v>=56).length}/2</span>`).join('')}</div>
-  ${ludoBoard(pos,turn,mv)}
-  <div class="g-row" style="align-items:center;justify-content:center">${diceFace(dice)}
-  <button class="g-btn primary" id="roll" ${(mode==='solo'&&turn===1)||dice?'disabled':''} style="font-size:17px;padding:14px 24px">🎲 Roll dice</button>
-  <span class="g-msg">${esc(msg)}</span></div>
-  <p class="g-note" style="text-align:center">6 aaye toh pawn bahar. Chamakte pawn ko tap karo. ★ safe cell hai — wahan capture nahi hoga. Exact number se centre home.</p>
-  <div id="gEnd"></div>`);
-  const r=$('#roll');if(r)r.onclick=roll;
-  $$('.g-pawn.movable').forEach(el=>el.onclick=()=>{if(!(mode==='solo'&&turn===1))move(+el.dataset.t)});
+ let step='players',count=2,myColor=0;
+ function setup(){
+  if(step==='players'){
+   shell('🎲 Ludo','Doston jaisa asli Ludo',`
+   <div class="g-setup">
+    <div class="g-setuptitle">SELECT PLAYERS</div>
+    ${[2,3,4].map(n=>`<button class="g-opt ${count===n?'on':''}" data-n="${n}"><span class="g-radio">${count===n?'✓':''}</span> ${n} PLAYERS <small>${n===2?'You vs 1 Bot':'You + '+(n-1)+' Bots'}</small></button>`).join('')}
+    <button class="g-btn g-next" id="lNext">NEXT ➜</button>
+   </div>`);
+   $$('.g-opt').forEach(b=>b.onclick=()=>{count=+b.dataset.n;setup()});
+   $('#lNext').onclick=()=>{step='color';setup()};
+  }else{
+   shell('🎲 Ludo',count+' players',`
+   <div class="g-setup">
+    <div class="g-setuptitle">SELECT YOUR COLOR</div>
+    <div class="g-colpick">${LUDO_COLS.map((c,i)=>`<button class="g-colbtn ${myColor===i?'on':''}" data-c="${i}" aria-label="${c}">
+      <span class="g-pin">${pawnSvg(c)}</span><span class="g-colring" style="border-color:${LUDO_HEX[c]};background:${myColor===i?LUDO_HEX[c]:'transparent'}">${myColor===i?'✓':''}</span>
+      <small>${c}</small></button>`).join('')}</div>
+    <div class="g-row" style="justify-content:center">
+     <button class="g-btn" id="lBack">⬅ Back</button>
+     <button class="g-btn g-next" id="lPlay">▶ PLAY</button></div>
+   </div>`);
+   $$('.g-colbtn').forEach(b=>b.onclick=()=>{myColor=+b.dataset.c;setup()});
+   $('#lBack').onclick=()=>{step='players';setup()};
+   $('#lPlay').onclick=play;
+  }
  }
- function roll(){dice=1+rnd(6);const mv=movable(turn);
-  if(!mv.length){msg=`${ps[turn]} rolled ${dice} — no move`;render();later(next,950);return}
-  msg=`${ps[turn]} rolled ${dice} — chamakta pawn tap karo`;render();
-  if(mode==='solo'&&turn===1)later(()=>move(aiPick(mv)),850);
+ function play(){
+  // bot colours: opposite first (2P = saamne wala), then baaki
+  const rest=[0,1,2,3].filter(c=>c!==myColor).sort((a,b)=>
+    Math.abs(((a-myColor+4)%4)-2)-Math.abs(((b-myColor+4)%4)-2));
+  const colors=[myColor,...rest.slice(0,count-1)];
+  const ps=colors.map((c,i)=>i===0?'You':'Bot '+i);
+  let pos=ps.map(()=>[-1,-1,-1,-1]),turn=0,dice=0,lastRoll=ps.map(()=>0),
+      msg='Tumhari turn — dice tap karo 🎲',rolling=false,moving=false,
+      sixStreak=0,ranks=[],hint=false;
+  const abs=(p,v)=>(v+LUDO_START[colors[p]])%52;
+  const active=()=>ps.map((_,i)=>i).filter(i=>!ranks.includes(i));
+  function movable(p){return pos[p].map((v,t)=>({v,t})).filter(({v})=>v<56&&(v>=0||dice===6)&&v+dice<=56)}
+  function corner(i){
+   const isTurn=turn===i&&!ranks.includes(i);
+   return `<div class="g-corner ${isTurn?'turn':''}" style="--pc:${LUDO_HEX[LUDO_COLS[colors[i]]]}">
+    <span class="g-cpin">${pawnSvg(LUDO_COLS[colors[i]])}</span>
+    <span class="g-cname">${esc(ps[i])}${ranks.includes(i)?' 🏅#'+(ranks.indexOf(i)+1):''}<small>home ${pos[i].filter(v=>v>=56).length}/4</small></span>
+    <button class="g-dicebox ${rolling&&isTurn?'rolling':''}" data-dice="${i}" ${i===0&&isTurn&&!dice&&!rolling&&!moving?'':'disabled'} aria-label="${esc(ps[i])} dice">${diceFace(isTurn&&dice?dice:lastRoll[i])}</button>
+   </div>`;
+  }
+  function render(){
+   const mv=dice&&!moving?new Set(movable(turn).map(({t})=>turn+'-'+t)):new Set();
+   const top=ps.map((_,i)=>i).filter(i=>colors[i]===1||colors[i]===2);
+   const bottom=ps.map((_,i)=>i).filter(i=>colors[i]===0||colors[i]===3);
+   const order=a=>a.sort((x,y)=>colors[x]-colors[y]);
+   shell('🎲 Ludo',count+' players · You are '+LUDO_COLS[myColor],`
+   <div class="g-corners">${order(top).map(corner).join('')||'<span></span>'}</div>
+   <div class="g-ludowrap">${ludoBoard(pos,turn,mv,colors)}
+    ${hint?'<div class="g-tokenhint">👆 Select your token to move</div>':''}</div>
+   <div class="g-corners">${order(bottom).map(corner).join('')}</div>
+   <p class="g-msg" style="text-align:center">${esc(msg)}</p>
+   <p class="g-note" style="text-align:center">6 = pawn bahar + ek aur turn · capture/finish pe bhi extra turn · ★ safe · lagatar teen 6 = turn gaya</p>
+   <div id="gEnd"></div>`);
+   const db=$('[data-dice="0"]');if(db&&!db.disabled)db.onclick=roll;
+   $$('.g-pawn.movable').forEach(el=>el.onclick=()=>{if(turn===0&&+el.dataset.p===0)move(+el.dataset.t)});
+  }
+  function roll(){
+   if(rolling||moving||dice)return;rolling=true;hint=false;msg=ps[turn]+' dice ghuma raha hai…';
+   let ticks=0;
+   const iv=every(()=>{dice=1+rnd(6);render();
+    if(++ticks>=7){clearInterval(iv);rolling=false;dice=1+rnd(6);lastRoll[turn]=dice;afterRoll()}},85);
+   render();
+  }
+  function afterRoll(){
+   if(dice===6){sixStreak++;
+    if(sixStreak>=3){msg='😱 Teen lagatar 6! '+ps[turn]+' ki turn gayi';dice=0;sixStreak=0;render();
+     later(()=>nextTurn(false),1200);return}}
+   else sixStreak=0;
+   const mv=movable(turn);
+   if(!mv.length){msg=`${ps[turn]} ko ${dice} aaya — koi move nahi`;render();
+    later(()=>nextTurn(false),1100);return}
+   msg=`${ps[turn]} ko ${dice} aaya`;hint=turn===0;render();
+   if(turn!==0)later(()=>move(aiPick(mv)),750);
+  }
+  function aiPick(mv){let best=mv[0],bs=-1e9;
+   mv.forEach(({v,t})=>{const dest=v<0?0:v+dice;let s=dest+Math.random()*6;
+    if(dest>=56)s+=40;if(v<0)s+=22;if(dest>=51&&dest<56)s+=16;
+    if(dest<51&&LUDO_SAFE.includes(abs(turn,dest)))s+=12;
+    if(dest<51&&!LUDO_SAFE.includes(abs(turn,dest)))
+     pos.forEach((pp,p)=>{if(p!==turn&&!ranks.includes(p))pp.forEach(vv=>{
+      if(vv>=0&&vv<51&&abs(p,vv)===abs(turn,dest))s+=46})});
+    // khatre se bhaago: peeche dushman hai toh aage badho
+    if(v>=0&&v<51&&!LUDO_SAFE.includes(abs(turn,v)))
+     pos.forEach((pp,p)=>{if(p!==turn)pp.forEach(vv=>{
+      if(vv>=0&&vv<51){const gap=(abs(turn,v)-abs(p,vv)+52)%52;if(gap>=1&&gap<=6)s+=18}})});
+    if(s>bs){bs=s;best={v,t}}});
+   return best.t}
+  function move(t){
+   if(!dice||moving)return;let v=pos[turn][t];
+   if(v>=56||(v<0&&dice!==6)||v+dice>56)return;
+   moving=true;hint=false;
+   const steps=v<0?1:dice;let done=0;
+   const stepOnce=()=>{
+    pos[turn][t]=pos[turn][t]<0?0:pos[turn][t]+1;done++;render();
+    if(done<steps){later(stepOnce,230);return}
+    moving=false;finishMove(t);
+   };
+   stepOnce();
+  }
+  function finishMove(t){
+   const v=pos[turn][t];let extra=dice===6,captured=false;
+   if(v<51&&!LUDO_SAFE.includes(abs(turn,v)))
+    pos.forEach((pp,p)=>{if(p!==turn)pp.forEach((vv,tt)=>{
+     if(vv>=0&&vv<51&&abs(p,vv)===abs(turn,v)){pos[p][tt]=-1;extra=true;captured=true;
+      msg=`💥 ${ps[turn]} ne ${ps[p]} ka pawn kaat diya! Ek aur turn`}})});
+   if(v>=56){extra=true;if(!captured)msg=`🏠 ${ps[turn]} ka pawn home! Ek aur turn`}
+   if(pos[turn].every(x=>x>=56)&&!ranks.includes(turn)){
+    ranks.push(turn);msg=`🏆 ${ps[turn]} #${ranks.length} finish!`;
+    if(turn===0||active().length<=1){endGame();return}
+    extra=false;
+   }
+   dice=0;
+   if(!captured&&v<56)msg=extra?`${ps[turn]} ko ek aur turn — dice tap karo`:'';
+   render();
+   if(extra){if(turn!==0)later(roll,800);else msg='Tumhari phir turn — dice tap karo 🎲',render()}
+   else nextTurn(true);
+  }
+  function nextTurn(fromMove){
+   dice=0;sixStreak=0;
+   do{turn=(turn+1)%ps.length}while(ranks.includes(turn));
+   msg=turn===0?'Tumhari turn — dice tap karo 🎲':ps[turn]+' ki turn…';
+   render();
+   if(turn!==0)later(roll,850);
+  }
+  function endGame(){
+   const rest=active().sort((a,b)=>
+     pos[b].reduce((s,v)=>s+Math.max(0,v),0)-pos[a].reduce((s,v)=>s+Math.max(0,v),0));
+   const final=[...ranks,...rest];
+   dice=0;render();
+   $('#gEnd').innerHTML=final[0]===0
+    ?winHtml('You','Rankings: '+final.map((p,i)=>'#'+(i+1)+' '+ps[p]).join(' · '))
+    :`<div class="g-card" style="text-align:center"><div class="g-big">🏆 ${esc(ps[final[0]])} wins</div>
+      <p class="g-msg">Rankings: ${final.map((p,i)=>'#'+(i+1)+' '+esc(ps[p])).join(' · ')}</p>
+      <button class="g-btn primary" onclick="MudGames.hub()">Rematch</button></div>`;
+  }
+  render();
  }
- function aiPick(mv){let best=mv[0],bs=-1e9;mv.forEach(({v,t})=>{let s=v+dice+Math.random()*7;const dest=v<0?0:v+dice;
-   if(dest>=56)s+=34;if(v<0)s+=20;if(dest>=51)s+=14;
-   if(dest<51&&LUDO_SAFE.includes(abs(turn,dest)))s+=10;
-   if(dest<51&&!LUDO_SAFE.includes(abs(turn,dest)))pos.forEach((pp,p)=>{if(p!==turn)pp.forEach(vv=>{if(vv>=0&&vv<51&&abs(p,vv)===abs(turn,dest))s+=42})});
-   if(s>bs){bs=s;best={v,t}}});return best.t}
- function move(t){if(!dice)return;let v=pos[turn][t];if(v>=56||(v<0&&dice!==6)||v+dice>56)return;
-  v=v<0?0:v+dice;pos[turn][t]=v;let extra=dice===6;
-  if(v<51&&!LUDO_SAFE.includes(abs(turn,v)))pos.forEach((pp,p)=>{if(p!==turn)pp.forEach((vv,tt)=>{if(vv>=0&&vv<51&&abs(p,vv)===abs(turn,v)){pos[p][tt]=-1;extra=true;msg=`${ps[turn]} ne ${ps[p]} ko capture kiya! 💥`}})});
-  if(pos[turn].every(x=>x>=56)){dice=0;render();$('#gEnd').innerHTML=winHtml(ps[turn],'Both pawns home.');return}
-  if(!msg.includes('capture'))msg=extra?`${ps[turn]} ko ek aur turn`:`${ps[(turn+1)%ps.length]} to roll`;
-  dice=0;if(!extra)turn=(turn+1)%ps.length;render();
-  if(mode==='solo'&&turn===1)later(roll,950);
- }
- function next(){turn=(turn+1)%ps.length;dice=0;msg=ps[turn]+' to roll';render();if(mode==='solo'&&turn===1)later(roll,950)}
- render();
+ setup();
 }
 
 /* ---------- FRUIT SLICE (+10 fruit, -30 bomb, neat popups) ---------- */
@@ -247,50 +358,126 @@ function fruit(){
  round();
 }
 
-/* ---------- UNO-TYPE CARDS (table scene, fanned hand) ---------- */
+/* ---------- UNO-TYPE CARDS v4 (official-app style table + rules) ---------- */
 function uno(){
- const ps=mode==='solo'?['You','AI Dost']:players().slice(0,4),cols=['red','yellow','green','blue'];
- let deck=[],hands=ps.map(()=>[]),top=null,turn=0,dir=1,msg='',hide=mode!=='solo',wildPick=-1;
- function build(){deck=[];cols.forEach(c=>{for(let n=0;n<=9;n++)deck.push({c,v:String(n)});['⊘','⇄','+2'].forEach(v=>deck.push({c,v}))});for(let i=0;i<4;i++)deck.push({c:'wild',v:'★'});shuffle(deck)}
- build();ps.forEach((_,i)=>{for(let k=0;k<7;k++)hands[i].push(deck.pop())});top=deck.pop();while(top.c==='wild'){deck.unshift(top);top=deck.pop()}
- const canPlay=card=>card.c==='wild'||card.c===top.c||card.v===top.v;
- function render(){
-  if(hide&&mode!=='solo'){shell('🃏 Cards','Pass the phone',`<div class="g-card" style="text-align:center"><div class="g-big">📱 ${esc(ps[turn])}</div><p class="g-msg">Tap when you have the phone. Others, no peeking!</p><button class="g-btn primary" id="uShow">Show my cards</button></div>`);
-   $('#uShow').onclick=()=>{hide=false;render()};return}
-  const my=mode==='solo'?0:turn;
-  shell('🃏 Uno-type Cards',ps.join(' vs '),`
-  ${unoTable({ps,counts:hands.map(h=>h.length),turn,dir,top,hand:hands[my],
-    playable:hands[my].map(c=>turn===my&&canPlay(c)),my,
-    msg:msg||ps[turn]+' to play',canDraw:turn===my&&!(mode==='solo'&&turn===1)})}
-  <div id="uWild"></div><div id="gEnd"></div>`);
-  $$('.g-uhandfan .g-ucard').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;
-   if(hands[turn][i].c==='wild'){wildPick=i;
-    $('#uWild').innerHTML=`<p class="g-msg" style="text-align:center">Colour chuno:</p><div class="g-uwildpick">${cols.map(c=>`<button data-col="${c}" style="background:${{red:'#e03131',yellow:'#f5b301',green:'#2f9e44',blue:'#1971c2'}[c]}" aria-label="${c}"></button>`).join('')}</div>`;
-    $$('#uWild [data-col]').forEach(x=>x.onclick=()=>play(wildPick,x.dataset.col))}
-   else play(i)});
-  const dr=$('#uDrawPile');if(dr)dr.onclick=()=>{draw(turn,1);msg=ps[turn]+' ne card uthaya';advance(1)};
+ let count=2;
+ function setup(){
+  shell('🃏 Cards','Official-style table',`
+  <div class="g-setup">
+   <div class="g-setuptitle">SELECT PLAYERS</div>
+   ${[2,3,4].map(n=>`<button class="g-opt ${count===n?'on':''}" data-n="${n}"><span class="g-radio">${count===n?'✓':''}</span> ${n} PLAYERS <small>You + ${n-1} Bot${n>2?'s':''}</small></button>`).join('')}
+   <button class="g-btn g-next" id="uPlay">▶ PLAY</button>
+   <p class="g-note" style="text-align:center">Rules: colour/number match · Skip ⊘ · Reverse ⇄ (2P me Skip) · +2 · Wild · Wild +4 · 1 card bache toh <b>UNO!</b> dabana, warna +2 penalty</p>
+  </div>`);
+  $$('.g-opt').forEach(b=>b.onclick=()=>{count=+b.dataset.n;setup()});
+  $('#uPlay').onclick=play;
  }
- function draw(p,n){for(let i=0;i<n;i++){if(!deck.length)build();hands[p].push(deck.pop())}}
- function advance(steps){turn=(turn+dir*steps+ps.length*2)%ps.length;hide=mode!=='solo';render();
-  if(mode==='solo'&&turn===1)later(aiTurn,950)}
- function play(i,color){const card=hands[turn].splice(i,1)[0];
-  if(card.c==='wild'){card.c=color||pick(cols);msg='Wild! Colour is '+card.c}
-  top=card;
-  if(!hands[turn].length){render();$('#gEnd').innerHTML=winHtml(ps[turn],'First to empty hand.');return}
-  if(hands[turn].length===1)msg=ps[turn]+' says UNO! 🔥';
-  let steps=1;
-  if(card.v==='⇄'){dir*=-1;if(ps.length===2)steps=2}
-  if(card.v==='⊘')steps=2;
-  if(card.v==='+2'){const nxt=(turn+dir+ps.length)%ps.length;draw(nxt,2);steps=2;msg=ps[nxt]+' draws 2'}
-  advance(steps)}
- function aiTurn(){const hand=hands[1],idxs=hand.map((c,i)=>canPlay(c)?i:-1).filter(i=>i>=0);
-  if(!idxs.length){draw(1,1);msg='AI ne card uthaya';advance(1);return}
-  idxs.sort((a,b)=>(['+2','⊘','⇄'].includes(hand[b].v)?2:hand[b].c==='wild'?-2:0)-(['+2','⊘','⇄'].includes(hand[a].v)?2:hand[a].c==='wild'?-2:0));
-  const i=Math.random()<.15?pick(idxs):idxs[0];
-  if(hand[i].c==='wild'){const counts={};hand.forEach(c=>{if(c.c!=='wild')counts[c.c]=(counts[c.c]||0)+1});
-   play(i,Object.entries(counts).sort((a,b)=>b[1]-a[1])[0]?.[0]||'red')}
-  else play(i)}
- render();
+ function play(){
+  const ps=['You',...Array.from({length:count-1},(_,i)=>'Bot '+(i+1))];
+  const cols=['red','yellow','green','blue'];
+  let deck=[],hands=ps.map(()=>[]),top=null,turn=0,dir=1,msg='Tumhari turn!',
+      wildPick=-1,drewIdx=-1,unoWindow=false,over=false,pendingSteps=0;
+  function build(){deck=[];
+   cols.forEach(c=>{for(let n=0;n<=9;n++)deck.push({c,v:String(n)});
+    ['⊘','⇄','+2'].forEach(v=>deck.push({c,v}))});
+   for(let i=0;i<4;i++){deck.push({c:'wild',v:'★'});deck.push({c:'wild',v:'+4'})}
+   shuffle(deck)}
+  build();ps.forEach((_,i)=>{for(let k=0;k<7;k++)hands[i].push(deck.pop())});
+  top=deck.pop();while(top.c==='wild'){deck.unshift(top);top=deck.pop()}
+  const canPlay=card=>card.c==='wild'||card.c===top.c||card.v===top.v;
+  const cardPts=c=>c.c==='wild'?50:['⊘','⇄','+2'].includes(c.v)?20:+c.v||0;
+  function render(){
+   const playable=hands[0].map((c,i)=>turn===0&&!over&&canPlay(c)&&(drewIdx<0||i===drewIdx));
+   const extra=unoWindow?`<button class="g-unobtn" id="uUno">UNO!</button>`:'';
+   shell('🃏 Uno-type Cards',ps.join(' vs '),`
+   ${unoTable({ps,counts:hands.map(h=>h.length),turn,dir,top,hand:hands[0],
+     playable,my:0,msg,canDraw:turn===0&&drewIdx<0&&!over,extraHtml:extra})}
+   ${drewIdx>=0&&turn===0?`<div class="g-row" style="justify-content:center">
+     <span class="g-pill on">Uthaya hua card chal sakta hai toh tap karo</span>
+     <button class="g-btn dark" id="uPass">Pass ➜</button></div>`:''}
+   <div id="uWild"></div><div id="gEnd"></div>`);
+   $$('.g-uhandfan .g-ucard').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;
+    if(hands[0][i].c==='wild'){wildPick=i;
+     $('#uWild').innerHTML=`<div class="g-wildoverlay"><p class="g-msg" style="color:#fff">Colour chuno:</p>
+      <div class="g-uwildpick">${cols.map(c=>`<button data-col="${c}" style="background:${{red:'#e03131',yellow:'#f5b301',green:'#2f9e44',blue:'#1971c2'}[c]}" aria-label="${c}"></button>`).join('')}</div></div>`;
+     $$('#uWild [data-col]').forEach(x=>x.onclick=()=>playCard(wildPick,x.dataset.col))}
+    else playCard(i)});
+   const dr=$('#uDrawPile');if(dr)dr.onclick=drawTurn;
+   const ps2=$('#uPass');if(ps2)ps2.onclick=()=>{drewIdx=-1;msg='Tumne pass kiya';advance(1)};
+   const ub=$('#uUno');if(ub)ub.onclick=()=>{unoWindow=false;msg='🔥 UNO! Bol diya!';render();if(pendingSteps)later(()=>advance(pendingSteps),500)};
+  }
+  function drawCards(p,n){for(let i=0;i<n;i++){if(!deck.length)build();hands[p].push(deck.pop())}}
+  function drawTurn(){
+   if(turn!==0||drewIdx>=0||over)return;
+   drawCards(0,1);drewIdx=hands[0].length-1;
+   if(canPlay(hands[0][drewIdx])){msg='Uthaya card chal sakta hai — khelo ya Pass karo';render()}
+   else{msg='Uthaya card nahi chala — turn gaya';drewIdx=-1;render();later(()=>advance(1),900)}
+  }
+  function advance(steps){
+   if(over)return;
+   turn=(turn+dir*steps+ps.length*2)%ps.length;drewIdx=-1;
+   msg=turn===0?'Tumhari turn!':ps[turn]+' soch raha hai…';
+   render();
+   if(turn!==0)later(aiTurn,1000);
+  }
+  function playCard(i,color){
+   const card=hands[turn].splice(i,1)[0];drewIdx=-1;
+   const wasWild=card.c==='wild';
+   if(wasWild){card.c=color||pick(cols);msg=(turn===0?'Wild!':ps[turn]+' Wild!')+' Colour is '+card.c}
+   top=card;
+   if(!hands[turn].length){over=true;render();
+    const pts=hands.reduce((s,h,p)=>p===turn?s:s+h.reduce((a,c)=>a+cardPts(c),0),0);
+    $('#gEnd').innerHTML=turn===0?winHtml('You','Score '+pts+' points · '+ps.map((p,p2)=>p+' '+hands[p2].length+' cards').join(' · '))
+     :`<div class="g-card" style="text-align:center"><div class="g-big">🏆 ${esc(ps[turn])} wins</div>
+       <p class="g-msg">${esc(ps[turn])} ko ${pts} points mile</p>
+       <button class="g-btn primary" onclick="MudGames.hub()">Rematch</button></div>`;
+    return}
+   let steps=1,penalty=0;
+   if(card.v==='⇄'){dir*=-1;steps=ps.length===2?2:1;msg='⇄ Reverse!'}
+   if(card.v==='⊘'){steps=2;msg='⊘ Skip!'}
+   if(card.v==='+2')penalty=2;
+   if(card.v==='+4')penalty=4;
+   if(penalty){const nxt=(turn+dir+ps.length)%ps.length;
+    drawCards(nxt,penalty);steps=2;
+    msg=(card.v==='+4'?'Wild +4! ':'+2! ')+ps[nxt]+' ko '+penalty+' cards uthane pade'}
+   // UNO call window
+   if(hands[turn].length===1){
+    if(turn===0){unoWindow=true;msg='⚡ Ek card bacha — jaldi UNO! dabao!';
+     const who=turn;
+     later(()=>{if(unoWindow&&!over){unoWindow=false;drawCards(who,2);
+       msg='😱 UNO bolna bhool gaye! +2 penalty';render()}},3200);
+    }else if(Math.random()<.85)msg='🔥 '+ps[turn]+' says UNO!';
+    else{drawCards(turn,2);msg='😂 '+ps[turn]+' UNO bolna bhool gaya — +2 penalty'}
+   }
+   render();
+   if(unoWindow){pendingSteps=steps;
+    later(()=>{if(!over&&pendingSteps){pendingSteps=0;advance(steps)}},3500)}
+   else later(()=>{if(!over)advance(steps)},650);
+  }
+  function aiTurn(){
+   if(over||turn===0)return;
+   const hand=hands[turn],idxs=hand.map((c,i)=>canPlay(c)?i:-1).filter(i=>i>=0);
+   if(!idxs.length){drawCards(turn,1);
+    const di=hand.length-1;
+    if(canPlay(hand[di])){msg=ps[turn]+' ne card uthaya aur chal diya';render();
+     later(()=>aiPlay(di),700)}
+    else{msg=ps[turn]+' ne card uthaya, nahi chala';render();later(()=>advance(1),900)}
+    return}
+   idxs.sort((a,b)=>score(hand[b])-score(hand[a]));
+   const i=Math.random()<.12?pick(idxs):idxs[0];
+   aiPlay(i);
+  }
+  function score(c){return c.v==='+4'?5:c.v==='+2'?4:['⊘','⇄'].includes(c.v)?3:c.c==='wild'?-2:1}
+  function aiPlay(i){
+   const hand=hands[turn];
+   if(hand[i].c==='wild'){const counts={};
+    hand.forEach(c=>{if(c.c!=='wild')counts[c.c]=(counts[c.c]||0)+1});
+    playCard(i,Object.entries(counts).sort((a,b)=>b[1]-a[1])[0]?.[0]||'red')}
+   else playCard(i);
+  }
+  render();
+ }
+ setup();
 }
 
 /* ---------- PENALTY SHOOTOUT (aim, shoot, keeper dives) ---------- */
