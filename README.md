@@ -79,3 +79,36 @@ the **3D & AR** badge.
 ### Local preview
 `python3 -m http.server 8000` in this folder → http://localhost:8000 (demo mode).
 Full local API: `npx vercel dev` with a `.env.local` copied from `.env.example`.
+
+## Games v2 (Play button) — real multi-phone sync
+- `games.js` + `games.css` lazy-load only when a customer taps **🎮 Play**;
+  menu/3D/order download nothing extra and do not lag.
+- Solo vs AI (local bot, offline after first load, balanced ~50-50):
+  Ludo, Fruit Slice, Uno-type Cards, Penalty Shootout, 2048.
+- Friends + Table vs Table are REAL multi-phone sync: host creates a room
+  code / invite link (`#play=CODE&mode=friends`), guests join from their own
+  phones, player list, names, table numbers, game state, scores and the table
+  leaderboard sync live. Host phone is authoritative (dice/deck/caller);
+  guests send actions. Uno hands, Tambola tickets and the Draw & Guess word
+  are sent on per-player topics, not in the public state.
+- Transport: MQTT-over-WebSocket via public demo brokers (EMQX, Eclipse,
+  HiveMQ, Mosquitto fallbacks), `mqtt.js` CDN + `games-sync.js` loaded only
+  when a multiplayer tab is opened. No signup, payment or secrets.
+- DEMO LIMITS (honest): public brokers are shared and unauthenticated —
+  anyone who knows/guesses the room code can join or read the room, there is
+  no uptime guarantee, and some café Wi-Fi may block non-443 ports (the
+  Eclipse 443 fallback helps). Winner coupon is a demo code the owner
+  confirms at billing; the app does not auto-discount. Host leaving pauses
+  the room; a guest can tap "Become host" (Uno/Draw/Tambola restart).
+- Production step before selling games as a paid feature: move transport to
+  Supabase Realtime (anon key + RLS, room-scoped policies) or a private MQTT
+  broker with per-room credentials. Do not put service-role keys in frontend.
+
+### QA glitch-fix pass (2026-12-28 evening)
+Fixed: Ludo base tokens now visible/tappable (solo + sync) and no dice re-roll;
+closed games overlay no longer reopens on sync updates; room switching
+re-subscribes correctly; Draw & Guess guess input keeps focus while strokes
+sync; Fruit timers stop on leave/end; Penalty locks after finish; host
+takeover restarts Quiz too; lobby name/table inputs survive live updates;
+mobile topbar fits 390px (Share hidden on small screens); 2048 swipe no
+longer scrolls the page; MQTT CDN fallback added.

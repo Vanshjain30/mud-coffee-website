@@ -1,0 +1,55 @@
+/* Mud Coffee Games v1 — loaded only when Play is tapped */
+#gamesOverlay{position:fixed;inset:0;z-index:90;background:#fff8f1;color:#221610;overflow:auto;font-family:Inter,system-ui,sans-serif;touch-action:manipulation}
+#gamesOverlay *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+.g-wrap{max-width:760px;margin:0 auto;padding:14px 14px 90px}
+.g-head{display:flex;align-items:center;gap:10px;position:sticky;top:0;background:#fff8f1;padding:8px 0;z-index:5}
+.g-head h2{margin:0;font-size:24px;flex:1}.g-head small{display:block;color:#7a5c48;font-weight:600}
+.g-btn{border:0;border-radius:999px;padding:11px 16px;font-weight:800;background:#f1e2d3;color:#3a2415;cursor:pointer;font-size:15px}
+.g-btn.primary{background:#e8590c;color:#fff}.g-btn.dark{background:#221610;color:#fff}.g-btn:disabled{opacity:.45}
+.g-tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:10px 0}
+.g-tabs button{padding:13px 6px;border-radius:16px;border:2px solid #f0ddc9;background:#fff;font-weight:900;font-size:15px;cursor:pointer}
+.g-tabs button.on{background:#221610;color:#fff;border-color:#221610}
+.g-card{background:#fff;border:1px solid #f0ddc9;border-radius:22px;padding:16px;margin:12px 0;box-shadow:0 8px 24px rgba(90,50,20,.07)}
+.g-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g-game{text-align:left;background:#fff;border:1px solid #f0ddc9;border-radius:20px;padding:16px;cursor:pointer;min-height:118px}
+.g-game b{font-size:18px;display:block;margin:6px 0 4px}.g-game span{color:#7a5c48;font-size:13px;line-height:1.35;display:block}.g-ico{font-size:30px}
+.g-room{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.g-room input,.g-input{padding:12px;border:1.5px solid #e8d2ba;border-radius:14px;font-size:16px;background:#fff;min-width:0}
+.g-code{font-size:26px;font-weight:900;letter-spacing:3px;background:#fff1e3;padding:8px 14px;border-radius:14px}
+.g-note{color:#7a5c48;font-size:13px;line-height:1.45}.g-score{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.g-pill{background:#fff1e3;border-radius:999px;padding:8px 12px;font-weight:800;font-size:14px}.g-pill.on{background:#e8590c;color:#fff}
+.g-msg{font-weight:800;font-size:17px;margin:12px 0;line-height:1.4}.g-row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+canvas.g-canvas{width:100%;height:380px;background:linear-gradient(#2b1608,#4a2410);border-radius:20px;touch-action:none;display:block}
+canvas.g-draw{background:#fff;border:2px solid #e8d2ba;height:320px}
+.g-board{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:12px 0}
+.g-cell{aspect-ratio:1;border-radius:10px;background:#fff;border:1.5px solid #ecd9c2;display:flex;align-items:center;justify-content:center;font-size:19px;position:relative}
+.g-cell.safe{background:#ffe8cc}.g-cell.home{background:#221610;color:#fff;font-size:22px}
+.g-dice{font-size:54px;line-height:1}.g-token{cursor:pointer}
+.g-cards{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+.g-uno{width:58px;height:84px;border-radius:12px;border:3px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.18);color:#fff;font-weight:900;font-size:20px;cursor:pointer}
+.g-uno.small{width:42px;height:60px;font-size:15px}.red{background:#e03131}.yellow{background:#f08c00}.green{background:#2f9e44}.blue{background:#1971c2}.wild{background:#221610}
+.g-2048{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:380px;margin:12px auto}
+.g-tile{aspect-ratio:1;border-radius:14px;background:#f1e2d3;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:24px}
+.g-tile[data-v="2"]{background:#ffe8cc}.g-tile[data-v="4"]{background:#ffd8a8}.g-tile[data-v="8"]{background:#ffa94d;color:#fff}.g-tile[data-v="16"]{background:#fd7e14;color:#fff}.g-tile[data-v="32"]{background:#e8590c;color:#fff}.g-tile[data-v="64"]{background:#d9480f;color:#fff}.g-tile[data-v="128"],.g-tile[data-v="256"],.g-tile[data-v="512"],.g-tile[data-v="1024"],.g-tile[data-v="2048"]{background:#221610;color:#ffd43b}
+.g-goal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:460px;margin:12px auto}
+.g-zone{height:86px;border-radius:16px;border:2px dashed #b08968;background:linear-gradient(#d3f9d8,#b2f2bb);font-size:30px;cursor:pointer}
+.g-tambola{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;margin:10px 0}
+.g-tnum{aspect-ratio:.85;border:1.5px solid #e8d2ba;border-radius:8px;background:#fff;font-weight:800;font-size:14px;cursor:pointer;padding:0}
+.g-tnum.mark{background:#e8590c;color:#fff}.g-tnum.blank{background:#fff8f1;border-color:transparent;cursor:default}
+.g-big{font-size:42px;font-weight:900;text-align:center;margin:14px}
+.g-coupon{border:2px dashed #e8590c;background:#fff4e6;border-radius:18px;padding:16px;text-align:center;font-weight:900;font-size:20px}
+.g-leader{width:100%;border-collapse:collapse}.g-leader td,.g-leader th{padding:10px;border-bottom:1px solid #f0ddc9;text-align:left}
+@media(max-width:520px){.g-grid{grid-template-columns:1fr 1fr}.g-game{min-height:108px;padding:13px}.g-game b{font-size:16px}canvas.g-canvas{height:340px}.g-head h2{font-size:21px}}
+/* v2 sync */
+#gSync .g-input{flex:1}.g-zone:disabled{opacity:.6}
+/* QA fixes: tappable, overflow, zoom */
+#gamesOverlay{overscroll-behavior:contain}
+.g-wrap{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+.g-head h2{min-width:0;overflow-wrap:anywhere}
+.g-btn{min-height:44px}.g-tabs button{min-height:52px;overflow-wrap:anywhere}
+.g-input,.g-room input{min-height:44px}
+.g-token-btn{border:0;background:#fff;border-radius:999px;min-width:44px;min-height:44px;font-size:22px;cursor:pointer;vertical-align:middle}
+.g-token{font-size:20px;padding:4px}
+.g-2048{touch-action:none}.g-leader td{overflow-wrap:anywhere}
+.g-code{overflow-wrap:anywhere}.g-msg,.g-note{overflow-wrap:anywhere}
+.g-uno{touch-action:manipulation}.g-zone{min-height:72px}
+@media(max-width:420px){.g-wrap{padding-left:10px;padding-right:10px}.g-tabs{gap:6px}.g-tabs button{font-size:13px;padding:10px 3px}.g-code{font-size:22px;letter-spacing:2px}.g-tnum{font-size:12px}}

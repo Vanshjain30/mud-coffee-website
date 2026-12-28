@@ -5,6 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
+<style>@media(max-width:560px){.topbar{gap:7px;padding:10px 10px}.logo{width:40px;height:40px;flex-basis:40px}.brand div{font-size:18px}.iconbtn{padding:8px 10px;white-space:nowrap}#shareBtn{display:none}}</style>
 <script type="module" src="https://unpkg.com/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head><body>
@@ -13,6 +14,7 @@
 <header class="topbar">
   <button id="logoBtn" class="logo" aria-label="Mud Coffee">M</button>
   <div class="brand"><div id="cafeName">Mud Coffee</div><small id="tagline">Slow-brewed coffee &amp; plates, served in 3D</small></div>
+  <button class="iconbtn" id="playBtn" style="background:#e8590c;color:#fff;border-color:#e8590c">🎮 Play</button>
   <button class="iconbtn" id="shareBtn">Share</button>
   <button class="iconbtn carttop" id="cartBtn">Cart · <span id="cartCount">0</span></button>
 </header>
@@ -56,4 +58,19 @@
 </section>
 <div id="toast" role="status"></div>
 <script src="/data.js"></script><script src="/app.js"></script>
+<script>
+/* Games lazy-load: nothing downloads until Play is tapped, so menu stays fast. */
+(function(){var loaded=false,loading=false;
+document.getElementById('playBtn').addEventListener('click',function(){
+ if(window.MudGames){window.MudGames.open();return}
+ if(loading)return;loading=true;this.textContent='Loading…';
+ var done=0,failed=false;function ready(){if(++done<2||failed)return;loaded=true;loading=false;document.getElementById('playBtn').textContent='🎮 Play';window.MudGames.open()}
+ function fail(){if(failed)return;failed=true;loading=false;document.getElementById('playBtn').textContent='🎮 Play';alert('Games could not load — check connection and tap Play again.')}
+ var css=document.createElement('link');css.rel='stylesheet';css.href='/games.css';css.onload=ready;css.onerror=fail;document.head.appendChild(css);
+ var js=document.createElement('script');js.src='/games.js';js.onload=ready;js.onerror=fail;document.body.appendChild(js);
+});
+/* Invite link (#play=CODE&mode=friends) opens games directly so friends join from their own phone. */
+if(/play=[A-Za-z0-9]{4,8}/.test(location.hash))setTimeout(function(){document.getElementById('playBtn').click()},350);
+})();
+</script>
 </body></html>
