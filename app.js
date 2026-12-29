@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let state={settings:{},categories:[],dishes:[],tables:[],demo:false},cat='All',cart=JSON.parse(sessionStorage.getItem('cart')||'[]'),adminToken=sessionStorage.getItem('adminToken')||'',adminData={orders:[],team:[],analytics:{}},adminTab='Orders',editing=null;
+let favs=new Set(JSON.parse(sessionStorage.getItem('favs')||'[]'));let state={settings:{},categories:[],dishes:[],tables:[],demo:false},cat='All',cart=JSON.parse(sessionStorage.getItem('cart')||'[]'),adminToken=sessionStorage.getItem('adminToken')||'',adminData={orders:[],team:[],analytics:{}},adminTab='Orders',editing=null;
 const money=n=>`${state.settings.currency||'₹'}${Number(n||0).toLocaleString('en-IN')}`;
 const portion=d=>[d.serves&&`Serves ${d.serves}`,d.portion_size,d.pieces].filter(Boolean).join(' · ');
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400)}
@@ -15,18 +15,18 @@ async function load(){
  if(tok){const t=state.tables.find(x=>x.token===tok);if(t){$('#tableSelect').value=t.name;toast(`${t.name} selected`)}}
 }
 const catIcon=n=>/coffee|beverage|drink/i.test(n)?'☕':/pizza/i.test(n)?'🍕':/pasta/i.test(n)?'🍝':/dessert|sweet/i.test(n)?'🍰':/breakfast/i.test(n)?'🥑':/starter|snack/i.test(n)?'🍟':/main/i.test(n)?'🍽':'✦';
-function renderCats(){const names=['All',...state.categories.map(c=>c.name)];$('#cats').innerHTML=names.map(n=>{const c=n==='All'?state.dishes.filter(d=>d.published!==false).length:state.dishes.filter(d=>d.published!==false&&d.category===n).length;return `<button class="${cat===n?'active':''}" data-cat="${esc(n)}"><span>${n==='All'?'▦':catIcon(n)} ${esc(n==='All'?'All Items':n)}</span><small>${c}</small></button>`}).join('');$$('#cats button').forEach(b=>b.onclick=()=>{cat=b.dataset.cat;renderCats();renderMenu();document.getElementById('menuSection').scrollIntoView({behavior:'smooth',block:'start'})})}
+function renderCats(){const names=['All',...state.categories.map(c=>c.name)];$('#cats').innerHTML=names.map(n=>{const c=n==='All'?state.dishes.filter(d=>d.published!==false).length:state.dishes.filter(d=>d.published!==false&&d.category===n).length;return `<button class="${cat===n?'active':''}" data-cat="${esc(n)}"><span>${n==='All'?'▦':catIcon(n)} ${n==='All'?'<span class="cat-full">All Items</span><span class="cat-short">All</span>':esc(n)}</span><small>${c}</small></button>`}).join('');$$('#cats button').forEach(b=>b.onclick=()=>{cat=b.dataset.cat;renderCats();renderMenu();document.getElementById('menuSection').scrollIntoView({behavior:'smooth',block:'start'})})}
 function renderFeatured(){const dishes=state.dishes.filter(d=>d.published!==false);const feat=dishes.find(d=>d.model_url)||dishes[0];const coffee=dishes.find(d=>/cappuccino|latte|coffee/i.test(d.name)&&d.photo_url)||feat;
- if(coffee&&coffee.photo_url){const hi=$('#heroImg');hi.src=coffee.photo_url;hi.onerror=()=>hi.remove()}
+ 
  if(!feat)return;if(feat.photo_url)$('#featuredImg').src=feat.photo_url;$('#featuredName').textContent=feat.name;
  $('#featuredMeta').textContent=[money(feat.price),portion(feat),feat.model_url?'3D & AR available':'Photo preview'].filter(Boolean).join(' · ');
  $('#featuredBtn').textContent=feat.model_url?'View in 3D & AR':'View dish';$('#featuredBtn').onclick=()=>openDish(feat.id);
- const wd=$('#watchDemo');if(wd)wd.onclick=()=>openDish(feat.id)}
+ const wd=$('#watchDemo');if(wd)wd.onclick=()=>openDish(feat.id);const ai=$('#arImg');if(ai&&feat.photo_url)ai.src=feat.photo_url;const ab=$('#arBtn');if(ab)ab.onclick=()=>openDish(feat.id)}
 function dishCard(d){const tags=String(d.tags||'').split(',').map(t=>t.trim()).filter(Boolean);
  const best=tags.some(t=>/best|must|signature|popular/i.test(t));
  const q=qtyOf(d.id);
  return `<article class="card ${d.sold_out?'soldout':''}" onclick="if(!event.target.closest('button'))openDish(${d.id})">
- <div class="thumbwrap"><div class="cardbadges">${best?'<span class="badge best">★ BESTSELLER</span>':''}${d.model_url?'<span class="badge">3D &amp; AR</span>':''}</div>
+ <div class="thumbwrap"><button class="heartbtn ${favs.has(d.id)?'fav':''}" aria-label="Favourite ${esc(d.name)}" onclick="toggleFav(${d.id},this)">${favs.has(d.id)?'♥':'♡'}</button><div class="cardbadges">${best?'<span class="badge best">★ BESTSELLER</span>':''}${d.model_url?'<span class="badge">3D &amp; AR</span>':''}</div>
  ${d.photo_url?`<img loading="lazy" decoding="async" src="${esc(d.photo_url)}" alt="${esc(d.name)}" onerror="this.outerHTML='<div class=thumb-fallback>🍽</div>'">`:'<div class="thumb-fallback">🍽</div>'}</div>
  <div class="cardbody">
   <h3>${esc(d.name)}</h3>
@@ -45,6 +45,7 @@ function renderMenu(){
  const known=new Set(state.categories.map(c=>c.name));const extra=dishes.filter(d=>!known.has(d.category));
  $('#menu').innerHTML=(extra.length?`<h2 class="catTitle">Menu</h2><p class="catCount">${extra.length} items</p><div class="grid">${extra.map(dishCard).join('')}</div>`:'')+state.categories.map(c=>{const ds=dishes.filter(d=>d.category===c.name);return ds.length?`<h2 class="catTitle">${esc(c.name)}</h2><p class="catCount">${ds.length} item${ds.length>1?'s':''}</p><div class="grid">${ds.map(dishCard).join('')}</div>`:''}).join('');
 }
+window.toggleFav=(id,btn)=>{favs.has(id)?favs.delete(id):favs.add(id);sessionStorage.setItem('favs',JSON.stringify([...favs]));btn.classList.toggle('fav',favs.has(id));btn.textContent=favs.has(id)?'♥':'♡'};
 window.openDish=id=>{const d=state.dishes.find(x=>x.id==id);if(!d)return;
  $('#sheetBody').innerHTML=`<img class="heroimg" src="${esc(d.photo_url||'')}" onerror="this.style.display='none'">
  <h2 class="dish-title">${esc(d.name)}</h2><div class="price">${money(d.price)}</div>
@@ -68,10 +69,10 @@ window.addCart=id=>{const l=cart.find(x=>x.dish_id==id);l?l.qty++:cart.push({dis
 window.changeQty=(id,d)=>{const l=cart.find(x=>x.dish_id==id);if(l){l.qty+=d;if(l.qty<1)cart=cart.filter(x=>x.dish_id!=id)}saveCart()};
 function saveCart(){sessionStorage.setItem('cart',JSON.stringify(cart));renderCart()}
 const qtyOf=id=>(cart.find(x=>x.dish_id==id)||{}).qty||0;
-function renderCart(){const count=cart.reduce((s,x)=>s+x.qty,0);$('#cartCount').textContent=count;
+function renderCart(){const count=cart.reduce((s,x)=>s+x.qty,0);$('#cartCount').textContent=count;['cartBadge','bottomCartBadge'].forEach(id=>{const b=document.getElementById(id);if(b){b.textContent=count;b.classList.toggle('hidden',count===0)}});
  let total=0;$('#cartItems').innerHTML=cart.map(l=>{const d=state.dishes.find(x=>x.id==l.dish_id);if(!d)return'';total+=d.price*l.qty;return `<div class="cartline"><div><strong>${esc(d.name)}</strong><br><small class="muted">${esc(portion(d))} · ${money(d.price)}</small></div><div class="qty"><button onclick="changeQty(${d.id},-1)">−</button> ${l.qty} <button onclick="changeQty(${d.id},1)">+</button></div></div>`}).join('')||'<p class="muted">Your cart is empty.</p>';
  $('#cartTotal').textContent=money(total);const sc=$('#stickyCart');sc.classList.toggle('hidden',count===0);$('#stickyCartText').textContent=`${count} item${count>1?'s':''} · ${money(total)}`;
- const cur=$('#tableSelect').value;$('#tableSelect').innerHTML=state.tables.map(t=>`<option value="${esc(t.name)}" data-token="${esc(t.token)}">${esc(t.name)}${t.area?` · ${esc(t.area)}`:''}</option>`).join('')+'<option value="Takeaway">Takeaway</option>';if(cur)$('#tableSelect').value=cur;const th=$('#tableHeader');if(th){th.innerHTML='<option value="">Select Table</option>'+state.tables.map(t=>`<option value="${esc(t.name)}">${esc(t.name)}</option>`).join('')+'<option value="Takeaway">Takeaway</option>';th.value=$('#tableSelect').value||''}}
+ const cur=$('#tableSelect').value;$('#tableSelect').innerHTML=state.tables.map(t=>`<option value="${esc(t.name)}" data-token="${esc(t.token)}">${esc(t.name)}${t.area?` · ${esc(t.area)}`:''}</option>`).join('')+'<option value="Takeaway">Takeaway</option>';if(cur)$('#tableSelect').value=cur;const th=$('#tableHeader');if(th){th.innerHTML='<option value="">Select Table</option>'+state.tables.map(t=>`<option value="${esc(t.name)}">${esc(t.name)}</option>`).join('')+'<option value="Takeaway">Takeaway</option>';th.value=$('#tableSelect').value||''}const tm=$('#tableMobile');if(tm){tm.innerHTML='<option value="">Select Table</option>'+state.tables.map(t=>`<option value="${esc(t.name)}">${esc(t.name)}</option>`).join('')+'<option value="Takeaway">Takeaway</option>';tm.value=$('#tableSelect').value||''}}
 function closeSheets(){$$('.sheet').forEach(s=>s.classList.add('hidden'));document.body.style.overflow=''}
 $$('.sheet').forEach(sh=>sh.addEventListener('click',e=>{if(e.target===sh)closeSheets()}));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheets()});
@@ -88,6 +89,7 @@ $('#shareBtn').onclick=()=>shareLink();
 // Hidden admin: 5 taps or #admin
 let taps=0,tapTimer;$('#logoBtn').onclick=()=>{taps++;clearTimeout(tapTimer);tapTimer=setTimeout(()=>taps=0,1600);if(taps>=5){taps=0;openAdminGate()}};
 function openAdminGate(){if(adminToken)showAdmin();else{$('#adminLogin').classList.remove('hidden');document.body.style.overflow='hidden'}}
+window.openAdminGate=openAdminGate;
 if(location.hash==='#admin')setTimeout(openAdminGate,600);
 $('#loginBtn').onclick=async()=>{try{const d=await api('/api/auth',{method:'POST',body:JSON.stringify({password:$('#adminPass').value})});adminToken=d.token;sessionStorage.setItem('adminToken',adminToken);closeSheets();showAdmin()}catch(e){$('#loginError').textContent=e.message}};
 $('#logoutBtn').onclick=()=>{adminToken='';sessionStorage.removeItem('adminToken');$('#admin').classList.add('hidden');window.scrollTo(0,0)};
@@ -142,4 +144,24 @@ async function saveDish(e){e.preventDefault();try{const f=new FormData(e.target)
  const p=await uploadFile($('#photoFile'));if(p)data.photo_url=p;const g=await uploadFile($('#glbFile'));if(g)data.model_url=g;const u=await uploadFile($('#usdzFile'));if(u)data.usdz_url=u;
  await adminAction('save',{kind:'dish',data});editing=null;toast('Dish saved — synced to laptop + mobile')}catch(err){toast(err.message)}}
 let lastTap=0;document.addEventListener('touchend',e=>{const now=Date.now();if(now-lastTap<350&&!e.target.closest('model-viewer'))e.preventDefault();lastTap=now},{passive:false});document.addEventListener('dblclick',e=>{if(!e.target.closest('model-viewer'))e.preventDefault()});document.addEventListener('gesturestart',e=>e.preventDefault());
+// Mobile nav / filter wiring
+const vegBtn=$('#vegFilterBtn'),pillVeg=$('#pillVeg'),pillAll=$('#pillAll');
+function syncVeg(){const on=$('#vegOnly').checked;if(vegBtn)vegBtn.classList.toggle('active',on);if(pillVeg)pillVeg.classList.toggle('active',on);if(pillAll)pillAll.classList.toggle('active',!on)}
+if(vegBtn)vegBtn.onclick=()=>{$('#vegOnly').checked=!$('#vegOnly').checked;syncVeg();renderMenu()};
+if(pillVeg)pillVeg.onclick=()=>{$('#vegOnly').checked=!$('#vegOnly').checked;syncVeg();renderMenu()};
+if(pillAll)pillAll.onclick=()=>{$('#vegOnly').checked=false;cat='All';syncVeg();renderCats();renderMenu()};
+$('#vegOnly').addEventListener('change',syncVeg);
+const openMobileNav=()=>{$('#mobileNav').classList.remove('hidden');document.body.style.overflow='hidden'};
+$('#hamBtn').onclick=openMobileNav;
+$$('[data-close-link]').forEach(x=>x.onclick=closeSheets);
+$('#mobilePlay').onclick=()=>{closeSheets();$('#playBtn').click()};
+$('#mobileShare').onclick=()=>{closeSheets();shareLink()};
+$('#mobileAdmin').onclick=()=>{closeSheets();openAdminGate()};
+const tmEl=$('#tableMobile');if(tmEl)tmEl.onchange=()=>{if(tmEl.value){$('#tableSelect').value=tmEl.value;const th2=$('#tableHeader');if(th2)th2.value=tmEl.value;toast(tmEl.value+' selected')}};
+$$('.bottomnav button').forEach(b=>b.onclick=()=>{const n=b.dataset.nav;
+ if(n==='home')window.scrollTo({top:0,behavior:'smooth'});
+ if(n==='search'){document.getElementById('menuSection').scrollIntoView({behavior:'smooth'});setTimeout(()=>$('#search').focus(),450)}
+ if(n==='play')$('#playBtn').click();
+ if(n==='cart')openCart();
+ if(n==='more')openMobileNav();});
 load();setInterval(()=>{const inAdmin=!$('#admin').classList.contains('hidden');const typing=document.activeElement&&['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName);const sheetOpen=$$('.sheet').some(x=>!x.classList.contains('hidden'));if(typing||sheetOpen)return;if(inAdmin&&adminTab!=='Orders')return;if(inAdmin)showAdmin();else load()},30000);

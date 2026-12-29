@@ -203,3 +203,15 @@ longer scrolls the page; MQTT CDN fallback added.
 
 ## Premium dark luxury interface (2026-12-29)
 Black + gold redesign: dark cafe hero ("A 3D Menu Experience"), gold nav pill (Home/Menu/Our Story/Contact), Play Games button, Select Table, category sidebar with search, dark gold-bordered dish cards, featured View in 3D panel (desktop right, mobile stacked), cart bar with Proceed to Checkout. All functionality preserved: Supabase dishes, cart/order/table, hidden Admin, games lazy-loaded only on Play. Swiggy-style backup kept separately; revert by re-uploading its index.html/styles.css/app.js.
+
+## Premium mobile layout + hero image (2026-12-29)
+Mobile (<=640px) app layout: gold logo + cart badge + hamburger (nav with
+Play Games / Our Story / Contact / Select Table / Share / Owner Admin),
+compact hero over `assets/hero-coffee.jpg` (110 KB premium black MUD COFFEE
+cup, latte art, steam, dark gold cafe; cup right, dark left for text —
+also desktop hero background), badges pill row, search + veg filter button,
+horizontal category pills, 2-column dish cards with heart + 3D badge + gold
+add button, View in AR banner (Try Now opens first 3D dish), fixed bottom
+nav (Home / Search / centre Play Games / Cart badge / More) with safe-area
+padding. Upload must include the `assets` folder (`assets/hero-coffee.jpg`)
+along with index.html/styles.css/app.js/README.md.

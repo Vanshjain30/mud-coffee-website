@@ -19,7 +19,8 @@
   <button class="playbtn" id="playBtn">🎮 Play Games</button>
   <label class="tableselect">🪑<select id="tableHeader" aria-label="Select table"><option>Select Table</option></select></label>
   <button class="iconbtn" id="shareBtn">Share</button>
-  <button class="iconbtn carttop" id="cartBtn">Cart · <span id="cartCount">0</span></button>
+  <button class="iconbtn carttop" id="cartBtn" aria-label="Cart"><span class="cart-label">Cart · <span id="cartCount">0</span></span><span class="cart-icon">🛒<i class="cbadge hidden" id="cartBadge">0</i></span></button>
+  <button class="hambtn" id="hamBtn" aria-label="Open menu">☰</button>
 </header>
 
 <section class="hero" id="top">
@@ -38,7 +39,7 @@
   </div>
   <div class="hero-visual" aria-hidden="true">
     <div class="hero-arc"></div>
-    <div class="hero-cup"><img id="heroImg" alt="" loading="eager" decoding="async"><div class="cup-fallback">☕</div><div class="cup-brand">MUD<br><small>COFFEE</small></div></div>
+    <div class="hero-cup"><img id="heroImg" src="/assets/hero-coffee.jpg" alt="" loading="eager" decoding="async"><div class="cup-fallback">☕</div><div class="cup-brand">MUD<br><small>COFFEE</small></div></div>
     <div class="hero-script">Sip<br>Explore<br>Enjoy</div>
   </div>
 </section>
@@ -46,14 +47,14 @@
 <section class="menushell" id="menuSection">
   <aside class="sidebar">
     <div class="side-brand">☕ <span>MUD<small>COFFEE</small></span></div>
-    <label class="searchbox"><span>⌕</span><input id="search" type="search" placeholder="Search your favourite…" autocomplete="off"></label>
+    <div class="searchrow"><label class="searchbox"><span>⌕</span><input id="search" type="search" placeholder="Search your favourite dish..." autocomplete="off"></label><button class="filterbtn" id="vegFilterBtn" aria-label="Veg only filter" title="Veg only">⚙</button></div>
     <nav id="cats" class="cats" aria-label="Categories"></nav>
     <label class="vegtoggle"><span>Veg only</span><input type="checkbox" id="vegOnly"><i></i></label>
     <div class="side-note">☕ Coffee<br><em>Crafted with Passion</em></div>
   </aside>
 
   <div class="menucol">
-    <div class="menuhead"><h2>Our Menu <span></span></h2><div class="menuhead-actions"><span class="pill active">All</span><span class="pill">Veg</span></div></div>
+    <div class="menuhead"><h2>Our Menu <span></span></h2><div class="menuhead-actions"><button class="pill active" id="pillAll">All</button><button class="pill" id="pillVeg">Veg</button></div></div>
     <main id="menu"><div class="skeleton-wrap"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></main>
   </div>
 
@@ -73,6 +74,24 @@
   <button class="goldbtn" onclick="document.getElementById('playBtn').click()">🎮 Play Games While You Wait</button>
 </section>
 <footer id="contact"><strong>MUD COFFEE · A 3D Menu Experience</strong><br>Prices include taxes where applicable · Scan your table QR or pick a table at checkout</footer>
+
+<section class="ar-banner" id="arBanner"><img id="arImg" alt="" loading="lazy" decoding="async"><div class="ar-copy"><strong>⬡ View in AR</strong><span>Place your favourite food on your table</span><button class="goldbtn" id="arBtn">Try Now →</button></div></section>
+
+<nav class="bottomnav" aria-label="Mobile">
+  <button data-nav="home"><span>⌂</span>Home</button>
+  <button data-nav="search"><span>⌕</span>Search</button>
+  <button data-nav="play" class="bn-play" aria-label="Play Games"><span>🎮</span><small>Play Games</small></button>
+  <button data-nav="cart"><span class="bn-cart">🛒<i class="cbadge hidden" id="bottomCartBadge">0</i></span>Cart</button>
+  <button data-nav="more"><span>•••</span>More</button>
+</nav>
+
+<div id="mobileNav" class="sheet hidden"><div class="sheetcard small"><button class="close" data-close aria-label="Close">×</button><h2 class="dish-title">Menu</h2>
+<div class="navlist">
+<a href="#top" data-close-link>⌂ Home</a><a href="#menuSection" data-close-link>🍽 Menu</a>
+<button id="mobilePlay">🎮 Play Games</button><a href="#story" data-close-link>📖 Our Story</a><a href="#contact" data-close-link>✉ Contact</a>
+<label>Select Table<select id="tableMobile"></select></label>
+<button id="mobileShare">↗ Share app link</button><button id="mobileAdmin">🔐 Owner Admin</button>
+</div></div></div>
 
 <button id="stickyCart" class="sticky-cart hidden"><span>🛒 <span id="stickyCartText">0 items</span></span><strong>Proceed to Checkout →</strong></button>
 
