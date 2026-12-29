@@ -228,3 +228,14 @@ full dish/plate is always visible and never cropped. Organised mobile
 layout, Play Games, cart/order/table, hidden Admin and games lazy-load are
 unchanged. Upload `index.html`, `styles.css`, `app.js`, `README.md` plus the
 whole `assets` folder (`assets/hero-coffee.jpg`).
+
+## Mobile-only simple layout fix (2026-12-29)
+PC/desktop is good and unchanged — this fix is a single appended
+`@media (max-width:640px)` block in `styles.css` only (index.html/app.js
+untouched, desktop CSS byte-identical). Mobile cards were huge 1-column with
+horizontal overflow (hero badges row was sized to 100vw inside a narrower
+hero). Now on phones: no side scroll, compact hero, badges/search/pills fit,
+exactly 2-column small dish cards (10px gap, 4:3 contain photos, 13px names,
+32px add button), compact View in AR banner, featured panel hidden, bottom
+nav fits with content padding. Upload `index.html`, `styles.css`, `app.js`,
+`README.md` plus the whole `assets` folder (`assets/hero-coffee.jpg`).
