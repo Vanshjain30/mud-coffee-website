@@ -239,3 +239,12 @@ exactly 2-column small dish cards (10px gap, 4:3 contain photos, 13px names,
 32px add button), compact View in AR banner, featured panel hidden, bottom
 nav fits with content padding. Upload `index.html`, `styles.css`, `app.js`,
 `README.md` plus the whole `assets` folder (`assets/hero-coffee.jpg`).
+
+## Update 2026-12-29 — blank space, badges, category filter
+- Removed excess blank space: mobile menu is a simple block layout (no grid
+  rows), hidden featured panel takes zero height, footer padding reduced,
+  View in AR banner now sits before Our Story, footer is last, only ~90px
+  bottom-nav safe padding remains. Overscroll blank disabled.
+- 3D & AR badge/button only for dishes with a real .glb model URL.
+- Category pills/sidebar: tap filters dishes, active state moves, search
+  clears, page scrolls to the results heading.

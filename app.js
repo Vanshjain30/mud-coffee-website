@@ -3,6 +3,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 let favs=new Set(JSON.parse(sessionStorage.getItem('favs')||'[]'));let state={settings:{},categories:[],dishes:[],tables:[],demo:false},cat='All',cart=JSON.parse(sessionStorage.getItem('cart')||'[]'),adminToken=sessionStorage.getItem('adminToken')||'',adminData={orders:[],team:[],analytics:{}},adminTab='Orders',editing=null;
 const money=n=>`${state.settings.currency||'₹'}${Number(n||0).toLocaleString('en-IN')}`;
 const portion=d=>[d.serves&&`Serves ${d.serves}`,d.portion_size,d.pieces].filter(Boolean).join(' · ');
+const hasModel=d=>{const u=String(d?.model_url||'').trim();return u.length>4&&!/^(null|undefined)$/i.test(u)&&/\.glb(\?|#|$)/i.test(u)};
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400)}
 async function api(path,opts={}){const r=await fetch(path,{headers:{'Content-Type':'application/json',...(adminToken?{Authorization:`Bearer ${adminToken}`}:{})},...opts});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Request failed');return d}
 async function load(){
@@ -15,18 +16,19 @@ async function load(){
  if(tok){const t=state.tables.find(x=>x.token===tok);if(t){$('#tableSelect').value=t.name;toast(`${t.name} selected`)}}
 }
 const catIcon=n=>/coffee|beverage|drink/i.test(n)?'☕':/pizza/i.test(n)?'🍕':/pasta/i.test(n)?'🍝':/dessert|sweet/i.test(n)?'🍰':/breakfast/i.test(n)?'🥑':/starter|snack/i.test(n)?'🍟':/main/i.test(n)?'🍽':'✦';
-function renderCats(){const names=['All',...state.categories.map(c=>c.name)];$('#cats').innerHTML=names.map(n=>{const c=n==='All'?state.dishes.filter(d=>d.published!==false).length:state.dishes.filter(d=>d.published!==false&&d.category===n).length;return `<button class="${cat===n?'active':''}" data-cat="${esc(n)}"><span>${n==='All'?'▦':catIcon(n)} ${n==='All'?'<span class="cat-full">All Items</span><span class="cat-short">All</span>':esc(n)}</span><small>${c}</small></button>`}).join('');$$('#cats button').forEach(b=>b.onclick=()=>{cat=b.dataset.cat;renderCats();renderMenu();document.getElementById('menuSection').scrollIntoView({behavior:'smooth',block:'start'})})}
-function renderFeatured(){const dishes=state.dishes.filter(d=>d.published!==false);const feat=dishes.find(d=>d.model_url)||dishes[0];const coffee=dishes.find(d=>/cappuccino|latte|coffee/i.test(d.name)&&d.photo_url)||feat;
+function renderCats(){const names=['All',...state.categories.map(c=>c.name)];$('#cats').innerHTML=names.map(n=>{const c=n==='All'?state.dishes.filter(d=>d.published!==false).length:state.dishes.filter(d=>d.published!==false&&d.category===n).length;return `<button type="button" class="${cat===n?'active':''}" data-cat="${esc(n)}" aria-pressed="${cat===n}"><span>${n==='All'?'▦':catIcon(n)} ${n==='All'?'<span class="cat-full">All Items</span><span class="cat-short">All</span>':esc(n)}</span><small>${c}</small></button>`}).join('')}
+function selectCat(n){cat=n;const s=$('#search');if(s&&s.value)s.value='';renderCats();renderMenu();const t=document.querySelector('#menu .catTitle')||document.getElementById('menu');if(t)t.scrollIntoView({behavior:'smooth',block:'start'})}
+function renderFeatured(){const dishes=state.dishes.filter(d=>d.published!==false);const feat=dishes.find(d=>hasModel(d))||dishes[0];const coffee=dishes.find(d=>/cappuccino|latte|coffee/i.test(d.name)&&d.photo_url)||feat;
  
  if(!feat)return;if(feat.photo_url)$('#featuredImg').src=feat.photo_url;$('#featuredName').textContent=feat.name;
- $('#featuredMeta').textContent=[money(feat.price),portion(feat),feat.model_url?'3D & AR available':'Photo preview'].filter(Boolean).join(' · ');
- $('#featuredBtn').textContent=feat.model_url?'View in 3D & AR':'View dish';$('#featuredBtn').onclick=()=>openDish(feat.id);
+ $('#featuredMeta').textContent=[money(feat.price),portion(feat),hasModel(feat)?'3D & AR available':'Photo preview'].filter(Boolean).join(' · ');
+ $('#featuredBtn').textContent=hasModel(feat)?'View in 3D & AR':'View dish';$('#featuredBtn').onclick=()=>openDish(feat.id);
  const wd=$('#watchDemo');if(wd)wd.onclick=()=>openDish(feat.id);const ai=$('#arImg');if(ai&&feat.photo_url)ai.src=feat.photo_url;const ab=$('#arBtn');if(ab)ab.onclick=()=>openDish(feat.id)}
 function dishCard(d){const tags=String(d.tags||'').split(',').map(t=>t.trim()).filter(Boolean);
  const best=tags.some(t=>/best|must|signature|popular/i.test(t));
  const q=qtyOf(d.id);
  return `<article class="card ${d.sold_out?'soldout':''}" onclick="if(!event.target.closest('button'))openDish(${d.id})">
- <div class="thumbwrap"><button class="heartbtn ${favs.has(d.id)?'fav':''}" aria-label="Favourite ${esc(d.name)}" onclick="toggleFav(${d.id},this)">${favs.has(d.id)?'♥':'♡'}</button><div class="cardbadges">${best?'<span class="badge best">★ BESTSELLER</span>':''}${d.model_url?'<span class="badge">3D &amp; AR</span>':''}</div>
+ <div class="thumbwrap"><button class="heartbtn ${favs.has(d.id)?'fav':''}" aria-label="Favourite ${esc(d.name)}" onclick="toggleFav(${d.id},this)">${favs.has(d.id)?'♥':'♡'}</button><div class="cardbadges">${best?'<span class="badge best">★ BESTSELLER</span>':''}${hasModel(d)?'<span class="badge">3D &amp; AR</span>':''}</div>
  ${d.photo_url?`<img loading="lazy" decoding="async" src="${esc(d.photo_url)}" alt="${esc(d.name)}" onerror="this.outerHTML='<div class=thumb-fallback>🍽</div>'">`:'<div class="thumb-fallback">🍽</div>'}</div>
  <div class="cardbody">
   <h3>${esc(d.name)}</h3>
@@ -35,7 +37,7 @@ function dishCard(d){const tags=String(d.tags||'').split(',').map(t=>t.trim()).f
   ${d.description?`<p class="desc">${esc(d.description)}</p>`:''}
   ${d.nutrition?`<div class="nutrition">${esc(d.nutrition)}</div>`:''}
   <div style="margin-top:7px"><span class="tag ${d.veg?'veg':'nonveg'}">${d.veg?'● VEG':'● NON-VEG'}</span>${tags.map(t=>`<span class="tag">${esc(t.toUpperCase())}</span>`).join('')}</div>
-  <button class="view3d" onclick="openDish(${d.id})">${d.model_url?'◉ View in 3D &amp; AR':'View dish →'}</button>
+  <button class="view3d" onclick="openDish(${d.id})">${hasModel(d)?'◉ View in 3D &amp; AR':'View dish →'}</button>
   ${d.sold_out?'<button class="addbtn soldoutbtn" disabled>SOLD OUT</button>':q?`<div class="qtybar"><button onclick="changeQty(${d.id},-1);renderMenu()">−</button><strong>${q}</strong><button onclick="changeQty(${d.id},1);renderMenu()">+</button></div>`:`<button class="addbtn" aria-label="Add ${esc(d.name)}" onclick="addCart(${d.id});renderMenu()">+</button>`}
  </div></article>`}
 function renderMenu(){
@@ -52,10 +54,10 @@ window.openDish=id=>{const d=state.dishes.find(x=>x.id==id);if(!d)return;
  <p class="desc">${esc(d.description)}</p><p class="muted">${esc(d.nutrition||'')}</p>
  <div class="tiles"><div class="tile"><small>Serves</small><strong>${esc(d.serves||'—')}</strong></div><div class="tile"><small>Portion</small><strong>${esc(d.portion_size||'—')}</strong></div><div class="tile"><small>Pieces</small><strong>${esc(d.pieces||'—')}</strong></div></div>
  ${d.dimensions?`<p class="muted">Size: ${esc(d.dimensions)}</p>`:''}
- ${d.model_url?`<div id="modelBox"></div>`:'<p class="muted">3D model coming soon for this dish.</p>'}
+ ${hasModel(d)?`<div id="modelBox"></div>`:'<p class="muted">3D model coming soon for this dish.</p>'}
  <button class="primary big" ${d.sold_out?'disabled':''} onclick="addCart(${d.id});closeSheets()">${d.sold_out?'Sold out':`Add to order · ${money(d.price)}`}</button>`;
- $('#sheet').classList.remove('hidden');document.body.style.overflow='hidden';if(d.model_url)show3D(d.id)};
-window.show3D=id=>{const d=state.dishes.find(x=>x.id==id);if(!d||!d.model_url)return;const scale=Number(d.model_scale||1);
+ $('#sheet').classList.remove('hidden');document.body.style.overflow='hidden';if(hasModel(d))show3D(d.id)};
+window.show3D=id=>{const d=state.dishes.find(x=>x.id==id);if(!d||!hasModel(d))return;const scale=Number(d.model_scale||1);
  const box=$('#modelBox');if(!box)return;
  box.innerHTML=`<div class="model-wrap"><div class="model-loading" id="modelLoading"><div class="spinner"></div><span>Loading 3D…</span></div>
  <model-viewer src="${esc(d.model_url)}" ${d.usdz_url?`ios-src="${esc(d.usdz_url)}"`:''} ${d.photo_url?`poster="${esc(d.photo_url)}"`:''} alt="${esc(d.name)} in 3D" camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="800" rotation-per-second="18deg" ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" scale="${scale} ${scale} ${scale}" shadow-intensity="1.1" shadow-softness="0.8" exposure="1.08" environment-image="neutral" loading="eager" reveal="auto">
@@ -115,7 +117,7 @@ function renderAdmin(){const b=$('#adminBody');if(adminData.error)b.innerHTML=`<
   <div class="row"><label><input type="checkbox" name="veg" ${d.veg!==false?'checked':''}> Veg</label><label><input type="checkbox" name="published" ${d.published!==false?'checked':''}> Published</label><label><input type="checkbox" name="sold_out" ${d.sold_out?'checked':''}> Sold out</label></div>
   <div class="formgrid"><label>Upload photo<input type="file" id="photoFile" accept="image/*"></label><label>Upload GLB<input type="file" id="glbFile" accept=".glb"></label><label>Upload USDZ<input type="file" id="usdzFile" accept=".usdz"></label></div>
   <p class="guidance"><strong>3D model guidance:</strong> aim <strong>~5 MB</strong> per GLB (texture 2048, smart mesh simplify). Bigger files upload, but load slowly and can crash phones. Test scale on a real table — start 0.15 for plates.</p><p class="muted" id="uploadMsg"></p><button class="primary">Save dish</button> <button type="button" onclick="editing=null;renderAdmin()">Cancel</button></form></div>
-  <div class="panel">${state.dishes.map(x=>`<div class="listrow"><div><strong>${esc(x.name)}</strong> · ${money(x.price)} · ${esc(x.category)} ${x.model_url?'· 3D':''}<br><small class="muted">${esc(portion(x))} ${x.published?'':'· Draft'} ${x.sold_out?'· Sold out':''}</small></div><div><button onclick="editDish(${x.id})">Edit</button> <button onclick="delItem('dish',${x.id})">Delete</button></div></div>`).join('')}</div>`;
+  <div class="panel">${state.dishes.map(x=>`<div class="listrow"><div><strong>${esc(x.name)}</strong> · ${money(x.price)} · ${esc(x.category)} ${hasModel(x)?'· 3D':''}<br><small class="muted">${esc(portion(x))} ${x.published?'':'· Draft'} ${x.sold_out?'· Sold out':''}</small></div><div><button onclick="editDish(${x.id})">Edit</button> <button onclick="delItem('dish',${x.id})">Delete</button></div></div>`).join('')}</div>`;
   $('#dishForm').onsubmit=saveDish}
  if(adminTab==='Categories'){b.innerHTML=`<div class="panel"><h3>Categories</h3><form id="catForm" class="row"><input name="name" placeholder="New category" required><button class="primary">Add</button></form>${state.categories.map(c=>`<div class="listrow"><span>${esc(c.name)}</span><span><button onclick="renameCat(${c.id})">Rename</button> <button onclick="delItem('category',${c.id})">Delete</button></span></div>`).join('')}</div>`;
   $('#catForm').onsubmit=async e=>{e.preventDefault();await adminAction('save',{kind:'category',data:{name:new FormData(e.target).get('name'),sort:state.categories.length}});toast('Category added')}}
@@ -164,4 +166,5 @@ $$('.bottomnav button').forEach(b=>b.onclick=()=>{const n=b.dataset.nav;
  if(n==='play')$('#playBtn').click();
  if(n==='cart')openCart();
  if(n==='more')openMobileNav();});
+$('#cats').addEventListener('click',e=>{const b=e.target.closest('button[data-cat]');if(b)selectCat(b.dataset.cat)});
 load();setInterval(()=>{const inAdmin=!$('#admin').classList.contains('hidden');const typing=document.activeElement&&['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName);const sheetOpen=$$('.sheet').some(x=>!x.classList.contains('hidden'));if(typing||sheetOpen)return;if(inAdmin&&adminTab!=='Orders')return;if(inAdmin)showAdmin();else load()},30000);

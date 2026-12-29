@@ -103,10 +103,10 @@ main{padding:0 0 8px}
 .skeleton-wrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:14px;margin-top:16px}
 .skel{height:220px;border-radius:18px;background:linear-gradient(100deg,#f3ead9 40%,#fffaf2 50%,#f3ead9 60%);background-size:200% 100%;animation:shimmer 1.2s infinite}
 @keyframes shimmer{to{background-position:-200% 0}}
-.story{max-width:880px;margin:56px auto 0;padding:36px 28px;text-align:center;border:1px solid var(--line);border-radius:24px;background:linear-gradient(180deg,#ffffff,#fffaf2);box-shadow:0 18px 40px #8a641c1a}
+.story{max-width:880px;margin:40px auto 0;padding:36px 28px;text-align:center;border:1px solid var(--line);border-radius:24px;background:linear-gradient(180deg,#ffffff,#fffaf2);box-shadow:0 18px 40px #8a641c1a}
 .story h2{font-family:Fraunces,serif;color:#8a641c;font-size:32px;margin:0 0 12px}
 .story p{color:#5c4a33;line-height:1.7;margin:0 auto 22px;max-width:640px}
-footer{text-align:center;color:var(--muted);padding:34px 20px 120px;line-height:1.8}
+footer{text-align:center;color:var(--muted);padding:30px 20px 36px;line-height:1.8}
 footer strong{color:#8a641c;letter-spacing:.12em}
 
 /* Cart bar */
@@ -333,4 +333,30 @@ label{display:block;margin:12px 0;color:#5c4a33;font-weight:600;font-size:14px}
  .panel,.sharecard{padding:14px}
  input,select,textarea{max-width:100%}
  #toast{max-width:calc(100% - 28px)}
+}
+
+
+/* Blank-space + heading + badge fix: page ends right after footer */
+html{overscroll-behavior-y:none}
+body{overscroll-behavior-y:none}
+.catTitle{clear:both;position:relative;z-index:1;margin:28px 0 4px;line-height:1.25;scroll-margin-top:84px}
+.catCount{margin:0 0 14px}
+.grid{margin-bottom:6px}
+#menu{scroll-margin-top:84px}
+.cardbadges{flex-direction:column;align-items:flex-start;gap:4px;max-width:calc(100% - 48px)}
+.ar-banner{scroll-margin-top:84px}
+@media(max-width:640px){
+ html,body{overflow-x:clip!important}
+ body{padding-bottom:calc(90px + env(safe-area-inset-bottom))!important}
+ .menushell{display:block!important;padding:12px 14px 0;margin:0 auto}
+ .sidebar,.menucol{display:block;width:100%;max-width:100%}
+ .menucol{margin-top:10px}
+ .featured{display:none!important;height:0!important;margin:0!important;padding:0!important;overflow:hidden!important}
+ .catTitle{margin:22px 0 10px;scroll-margin-top:76px}
+ .catCount{display:none}
+ .grid{margin-bottom:2px}
+ .ar-banner{margin:20px 14px 0}
+ .story{margin:24px 14px 0;padding:22px 18px}
+ footer{padding:24px 16px 10px;margin:0}
+ .hero{min-height:0!important}
 }
