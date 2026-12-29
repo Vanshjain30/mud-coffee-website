@@ -8,19 +8,27 @@ async function api(path,opts={}){const r=await fetch(path,{headers:{'Content-Typ
 async function load(){
  try{state=await api('/api/menu')}catch(e){state={...window.SEED,demo:true}}
  $('#demoBanner').classList.toggle('hidden',!state.demo);
- const s=state.settings||{};$('#cafeName').textContent=s.cafe_name||'Mud Coffee';$('#heroName').textContent=s.cafe_name||'Mud Coffee';$('#tagline').textContent=s.tagline||'';$('#offerText').textContent=s.offer_text||'';
+ const s=state.settings||{};$('#cafeName').textContent=(s.cafe_name||'Mud Coffee').toUpperCase();$('#tagline').textContent=s.tagline||'';$('#offerText').textContent=s.offer_text||'';
  if(s.logo_url)$('#logoBtn').innerHTML=`<img src="${esc(s.logo_url)}" style="width:100%;height:100%;object-fit:cover;border-radius:14px">`;
- renderCats();renderMenu();renderCart();
+ renderCats();renderMenu();renderCart();renderFeatured();
  const q=new URLSearchParams(location.search),tok=q.get('table');
  if(tok){const t=state.tables.find(x=>x.token===tok);if(t){$('#tableSelect').value=t.name;toast(`${t.name} selected`)}}
 }
-function renderCats(){const names=['All',...state.categories.map(c=>c.name)];$('#cats').innerHTML=names.map(n=>`<button class="${cat===n?'active':''}" data-cat="${esc(n)}">${esc(n)}</button>`).join('');$$('#cats button').forEach(b=>b.onclick=()=>{cat=b.dataset.cat;renderCats();renderMenu()})}
+const catIcon=n=>/coffee|beverage|drink/i.test(n)?'☕':/pizza/i.test(n)?'🍕':/pasta/i.test(n)?'🍝':/dessert|sweet/i.test(n)?'🍰':/breakfast/i.test(n)?'🥑':/starter|snack/i.test(n)?'🍟':/main/i.test(n)?'🍽':'✦';
+function renderCats(){const names=['All',...state.categories.map(c=>c.name)];$('#cats').innerHTML=names.map(n=>{const c=n==='All'?state.dishes.filter(d=>d.published!==false).length:state.dishes.filter(d=>d.published!==false&&d.category===n).length;return `<button class="${cat===n?'active':''}" data-cat="${esc(n)}"><span>${n==='All'?'▦':catIcon(n)} ${esc(n==='All'?'All Items':n)}</span><small>${c}</small></button>`}).join('');$$('#cats button').forEach(b=>b.onclick=()=>{cat=b.dataset.cat;renderCats();renderMenu();document.getElementById('menuSection').scrollIntoView({behavior:'smooth',block:'start'})})}
+function renderFeatured(){const dishes=state.dishes.filter(d=>d.published!==false);const feat=dishes.find(d=>d.model_url)||dishes[0];const coffee=dishes.find(d=>/cappuccino|latte|coffee/i.test(d.name)&&d.photo_url)||feat;
+ if(coffee&&coffee.photo_url){const hi=$('#heroImg');hi.src=coffee.photo_url;hi.onerror=()=>hi.remove()}
+ if(!feat)return;if(feat.photo_url)$('#featuredImg').src=feat.photo_url;$('#featuredName').textContent=feat.name;
+ $('#featuredMeta').textContent=[money(feat.price),portion(feat),feat.model_url?'3D & AR available':'Photo preview'].filter(Boolean).join(' · ');
+ $('#featuredBtn').textContent=feat.model_url?'View in 3D & AR':'View dish';$('#featuredBtn').onclick=()=>openDish(feat.id);
+ const wd=$('#watchDemo');if(wd)wd.onclick=()=>openDish(feat.id)}
 function dishCard(d){const tags=String(d.tags||'').split(',').map(t=>t.trim()).filter(Boolean);
  const best=tags.some(t=>/best|must|signature|popular/i.test(t));
  const q=qtyOf(d.id);
  return `<article class="card ${d.sold_out?'soldout':''}" onclick="if(!event.target.closest('button'))openDish(${d.id})">
+ <div class="thumbwrap"><div class="cardbadges">${best?'<span class="badge best">★ BESTSELLER</span>':''}${d.model_url?'<span class="badge">3D &amp; AR</span>':''}</div>
+ ${d.photo_url?`<img loading="lazy" decoding="async" src="${esc(d.photo_url)}" alt="${esc(d.name)}" onerror="this.outerHTML='<div class=thumb-fallback>🍽</div>'">`:'<div class="thumb-fallback">🍽</div>'}</div>
  <div class="cardbody">
-  <div>${best?'<span class="badge best">★ BESTSELLER</span> ':''}${d.model_url?'<span class="badge">3D &amp; AR</span>':''}</div>
   <h3>${esc(d.name)}</h3>
   <div class="price">${money(d.price)}</div>
   ${portion(d)?`<div class="portion">${esc(portion(d))}</div>`:''}
@@ -28,9 +36,7 @@ function dishCard(d){const tags=String(d.tags||'').split(',').map(t=>t.trim()).f
   ${d.nutrition?`<div class="nutrition">${esc(d.nutrition)}</div>`:''}
   <div style="margin-top:7px"><span class="tag ${d.veg?'veg':'nonveg'}">${d.veg?'● VEG':'● NON-VEG'}</span>${tags.map(t=>`<span class="tag">${esc(t.toUpperCase())}</span>`).join('')}</div>
   <button class="view3d" onclick="openDish(${d.id})">${d.model_url?'◉ View in 3D &amp; AR':'View dish →'}</button>
- </div>
- <div class="thumbwrap">${d.photo_url?`<img loading="lazy" src="${esc(d.photo_url)}" alt="${esc(d.name)}" onerror="this.outerHTML='<div class=thumb-fallback>🍽</div>'">`:'<div class="thumb-fallback">🍽</div>'}
-  ${d.sold_out?'<button class="addbtn" disabled>SOLD OUT</button>':q?`<div class="qtybar"><button onclick="changeQty(${d.id},-1);renderMenu()">−</button><strong>${q}</strong><button onclick="changeQty(${d.id},1);renderMenu()">+</button></div>`:`<button class="addbtn" onclick="addCart(${d.id});renderMenu()">ADD +</button>`}
+  ${d.sold_out?'<button class="addbtn soldoutbtn" disabled>SOLD OUT</button>':q?`<div class="qtybar"><button onclick="changeQty(${d.id},-1);renderMenu()">−</button><strong>${q}</strong><button onclick="changeQty(${d.id},1);renderMenu()">+</button></div>`:`<button class="addbtn" aria-label="Add ${esc(d.name)}" onclick="addCart(${d.id});renderMenu()">+</button>`}
  </div></article>`}
 function renderMenu(){
  const q=$('#search').value.toLowerCase(),veg=$('#vegOnly').checked;
@@ -65,12 +71,13 @@ const qtyOf=id=>(cart.find(x=>x.dish_id==id)||{}).qty||0;
 function renderCart(){const count=cart.reduce((s,x)=>s+x.qty,0);$('#cartCount').textContent=count;
  let total=0;$('#cartItems').innerHTML=cart.map(l=>{const d=state.dishes.find(x=>x.id==l.dish_id);if(!d)return'';total+=d.price*l.qty;return `<div class="cartline"><div><strong>${esc(d.name)}</strong><br><small class="muted">${esc(portion(d))} · ${money(d.price)}</small></div><div class="qty"><button onclick="changeQty(${d.id},-1)">−</button> ${l.qty} <button onclick="changeQty(${d.id},1)">+</button></div></div>`}).join('')||'<p class="muted">Your cart is empty.</p>';
  $('#cartTotal').textContent=money(total);const sc=$('#stickyCart');sc.classList.toggle('hidden',count===0);$('#stickyCartText').textContent=`${count} item${count>1?'s':''} · ${money(total)}`;
- const cur=$('#tableSelect').value;$('#tableSelect').innerHTML=state.tables.map(t=>`<option value="${esc(t.name)}" data-token="${esc(t.token)}">${esc(t.name)}${t.area?` · ${esc(t.area)}`:''}</option>`).join('')+'<option value="Takeaway">Takeaway</option>';if(cur)$('#tableSelect').value=cur}
+ const cur=$('#tableSelect').value;$('#tableSelect').innerHTML=state.tables.map(t=>`<option value="${esc(t.name)}" data-token="${esc(t.token)}">${esc(t.name)}${t.area?` · ${esc(t.area)}`:''}</option>`).join('')+'<option value="Takeaway">Takeaway</option>';if(cur)$('#tableSelect').value=cur;const th=$('#tableHeader');if(th){th.innerHTML='<option value="">Select Table</option>'+state.tables.map(t=>`<option value="${esc(t.name)}">${esc(t.name)}</option>`).join('')+'<option value="Takeaway">Takeaway</option>';th.value=$('#tableSelect').value||''}}
 function closeSheets(){$$('.sheet').forEach(s=>s.classList.add('hidden'));document.body.style.overflow=''}
 $$('.sheet').forEach(sh=>sh.addEventListener('click',e=>{if(e.target===sh)closeSheets()}));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheets()});
 $$('[data-close]').forEach(b=>b.onclick=closeSheets);
 $('#search').oninput=renderMenu;$('#vegOnly').onchange=renderMenu;const openCart=()=>{$('#cartDrawer').classList.remove('hidden');document.body.style.overflow='hidden';renderCart()};$('#cartBtn').onclick=openCart;$('#stickyCart').onclick=openCart;
+const thEl=$('#tableHeader');if(thEl)thEl.onchange=()=>{if(thEl.value){$('#tableSelect').value=thEl.value;toast(thEl.value+' selected')}};
 $('#placeOrder').onclick=async()=>{try{const sel=$('#tableSelect');const o=await api('/api/orders',{method:'POST',body:JSON.stringify({items:cart,table_name:sel.value,table_token:sel.selectedOptions[0]?.dataset.token||'',customer_name:$('#customerName').value})});
  cart=[];saveCart();$('#orderStatus').innerHTML=`<div class="panel">Order #${o.id} · ${esc(o.table_name||sel.value)} · <strong>${esc(o.status)}</strong> · ${money(o.total)}<br><button onclick="trackOrder('${esc(o.tracking_token)}')">Refresh status</button></div>`;toast('Order placed')}catch(e){toast(e.message)}};
 window.trackOrder=async token=>{try{const o=await api('/api/orders?token='+encodeURIComponent(token));$('#orderStatus').innerHTML=`<div class="panel">Order #${o.id} · <strong>${esc(o.status)}</strong> · ${money(o.total)}<br><button onclick="trackOrder('${esc(token)}')">Refresh status</button></div>`}catch(e){toast(e.message)}};

@@ -1,46 +1,80 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Mud Coffee — 3D Menu</title><meta name="description" content="See every dish in 3D before it reaches your table.">
-<meta name="theme-color" content="#ffffff">
+<title>Mud Coffee — A 3D Menu Experience</title><meta name="description" content="Explore, order and enjoy your favourite dishes with stunning 3D & AR technology.">
+<meta name="theme-color" content="#070604">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Great+Vibes&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
-<style>@media(max-width:560px){.topbar{gap:7px;padding:10px 10px}.logo{width:40px;height:40px;flex-basis:40px}.brand div{font-size:18px}.iconbtn{padding:8px 10px;white-space:nowrap}#shareBtn{display:none}}</style>
 <script type="module" src="https://unpkg.com/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head><body>
 <div id="demoBanner" class="demo hidden">Demo data — connect Supabase (README) to enable laptop ↔ mobile sync.</div>
 
 <header class="topbar">
-  <button id="logoBtn" class="logo" aria-label="Mud Coffee">M</button>
-  <div class="brand"><div id="cafeName">Mud Coffee</div><small id="tagline">Slow-brewed coffee &amp; plates, served in 3D</small></div>
-  <button class="iconbtn" id="playBtn" style="background:#e8590c;color:#fff;border-color:#e8590c">🎮 Play</button>
+  <button id="logoBtn" class="logo" aria-label="Mud Coffee">☕</button>
+  <div class="brand"><div id="cafeName">MUD COFFEE</div><small id="tagline">Good food. Good mood.</small></div>
+  <nav class="mainnav" aria-label="Main">
+    <a href="#top" class="active">Home</a><a href="#menuSection">Menu</a><a href="#story">Our Story</a><a href="#contact">Contact</a>
+  </nav>
+  <button class="playbtn" id="playBtn">🎮 Play Games</button>
+  <label class="tableselect">🪑<select id="tableHeader" aria-label="Select table"><option>Select Table</option></select></label>
   <button class="iconbtn" id="shareBtn">Share</button>
   <button class="iconbtn carttop" id="cartBtn">Cart · <span id="cartCount">0</span></button>
 </header>
 
-<section class="hero">
+<section class="hero" id="top">
+  <div class="hero-glow"></div>
   <div class="hero-copy">
-    <p class="eyebrow">3D MENU · SEE IT BEFORE YOU ORDER</p>
-    <h1 id="heroName">Mud Coffee</h1>
-    <p class="sub">Real dishes, real portions — rotate in 3D, place on your table in AR.</p>
-    <div class="hero-stats"><span>★ Premium café menu</span><span>◉ 3D &amp; AR dishes</span><span>⚡ No app install</span></div>
+    <p class="eyebrow">GOOD FOOD. GOOD MOOD. <span></span></p>
+    <h1>A 3D Menu<br><em>Experience</em></h1>
+    <p class="sub">Explore, Order and Enjoy your favourite dishes with stunning 3D &amp; AR technology.</p>
+    <div class="hero-cta">
+      <a class="goldbtn" href="#menuSection">Explore Menu →</a>
+      <button class="watchbtn" id="watchDemo"><span>▶</span> Watch Demo</button>
+      <button class="watchbtn games-cta" onclick="document.getElementById('playBtn').click()">🎮 Play Games</button>
+    </div>
+    <div class="hero-stats"><span>🌿 100% Veg</span><span>◆ Premium Quality</span><span>⚡ Instant Ordering</span></div>
+    <div class="offer" id="offerText"></div>
   </div>
-  <div class="offer" id="offerText">Scan your table QR or pick a table at checkout</div>
+  <div class="hero-visual" aria-hidden="true">
+    <div class="hero-arc"></div>
+    <div class="hero-cup"><img id="heroImg" alt="" loading="eager" decoding="async"><div class="cup-fallback">☕</div><div class="cup-brand">MUD<br><small>COFFEE</small></div></div>
+    <div class="hero-script">Sip<br>Explore<br>Enjoy</div>
+  </div>
 </section>
 
-<div class="toolbar">
-  <div class="controls">
-    <label class="searchbox"><span>⌕</span><input id="search" type="search" placeholder="Search nachos, pasta, coffee…" autocomplete="off"></label>
+<section class="menushell" id="menuSection">
+  <aside class="sidebar">
+    <div class="side-brand">☕ <span>MUD<small>COFFEE</small></span></div>
+    <label class="searchbox"><span>⌕</span><input id="search" type="search" placeholder="Search your favourite…" autocomplete="off"></label>
+    <nav id="cats" class="cats" aria-label="Categories"></nav>
     <label class="vegtoggle"><span>Veg only</span><input type="checkbox" id="vegOnly"><i></i></label>
+    <div class="side-note">☕ Coffee<br><em>Crafted with Passion</em></div>
+  </aside>
+
+  <div class="menucol">
+    <div class="menuhead"><h2>Our Menu <span></span></h2><div class="menuhead-actions"><span class="pill active">All</span><span class="pill">Veg</span></div></div>
+    <main id="menu"><div class="skeleton-wrap"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></main>
   </div>
-  <nav id="cats" class="cats" aria-label="Categories"></nav>
-</div>
 
-<main id="menu"><div class="skeleton-wrap"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></main>
-<footer><strong>Mud Coffee · 3D Menu</strong><br>Prices include taxes where applicable</footer>
+  <aside class="featured" id="featuredPanel">
+    <div class="featured-head">⬡ View in 3D</div>
+    <div class="featured-stage"><img id="featuredImg" alt="" loading="lazy" decoding="async"><div class="featured-ring"></div></div>
+    <h3 id="featuredName">Featured dish</h3>
+    <p id="featuredMeta" class="muted">Tap a dish with a 3D &amp; AR badge to see it on your table.</p>
+    <button class="goldbtn" id="featuredBtn">View in 3D &amp; AR</button>
+    <p class="featured-note">ⓘ Place the dish on your table using AR</p>
+  </aside>
+</section>
 
-<button id="stickyCart" class="sticky-cart hidden"><span id="stickyCartText">0 items</span><strong>View cart →</strong></button>
+<section class="story" id="story">
+  <h2>Our Story</h2>
+  <p>Slow-brewed coffee, honest plates and a menu you can explore in 3D before you order. While your food is being prepared, play a game with your friends — solo, together, or table against table.</p>
+  <button class="goldbtn" onclick="document.getElementById('playBtn').click()">🎮 Play Games While You Wait</button>
+</section>
+<footer id="contact"><strong>MUD COFFEE · A 3D Menu Experience</strong><br>Prices include taxes where applicable · Scan your table QR or pick a table at checkout</footer>
+
+<button id="stickyCart" class="sticky-cart hidden"><span>🛒 <span id="stickyCartText">0 items</span></span><strong>Proceed to Checkout →</strong></button>
 
 <div id="sheet" class="sheet hidden"><div class="sheetcard"><button class="close" data-close aria-label="Close">×</button><div id="sheetBody"></div></div></div>
 <div id="cartDrawer" class="sheet hidden"><div class="sheetcard"><button class="close" data-close aria-label="Close">×</button><h2>Your order</h2><div id="cartItems"></div>
@@ -64,12 +98,11 @@
 document.getElementById('playBtn').addEventListener('click',function(){
  if(window.MudGames){window.MudGames.open();return}
  if(loading)return;loading=true;this.textContent='Loading…';
- var done=0,failed=false;function ready(){if(++done<2||failed)return;loaded=true;loading=false;document.getElementById('playBtn').textContent='🎮 Play';window.MudGames.open()}
- function fail(){if(failed)return;failed=true;loading=false;document.getElementById('playBtn').textContent='🎮 Play';alert('Games could not load — check connection and tap Play again.')}
+ var done=0,failed=false;function ready(){if(++done<2||failed)return;loaded=true;loading=false;document.getElementById('playBtn').textContent='🎮 Play Games';window.MudGames.open()}
+ function fail(){if(failed)return;failed=true;loading=false;document.getElementById('playBtn').textContent='🎮 Play Games';alert('Games could not load — check connection and tap Play Games again.')}
  var css=document.createElement('link');css.rel='stylesheet';css.href='/games.css';css.onload=ready;css.onerror=fail;document.head.appendChild(css);
  var js=document.createElement('script');js.src='/games.js';js.onload=ready;js.onerror=fail;document.body.appendChild(js);
 });
-/* Invite link (#play=CODE&mode=friends) opens games directly so friends join from their own phone. */
 if(/play=[A-Za-z0-9]{4,8}/.test(location.hash))setTimeout(function(){document.getElementById('playBtn').click()},350);
 })();
 </script>

@@ -200,3 +200,6 @@ longer scrolls the page; MQTT CDN fallback added.
   guess chat — repeating until everyone has drawn twice, then final scores.
   Root cause: the sync partial-update path kept the old screen after the
   drawer changed, so the new drawer never got a working canvas/word.
+
+## Premium dark luxury interface (2026-12-29)
+Black + gold redesign: dark cafe hero ("A 3D Menu Experience"), gold nav pill (Home/Menu/Our Story/Contact), Play Games button, Select Table, category sidebar with search, dark gold-bordered dish cards, featured View in 3D panel (desktop right, mobile stacked), cart bar with Proceed to Checkout. All functionality preserved: Supabase dishes, cart/order/table, hidden Admin, games lazy-loaded only on Play. Swiggy-style backup kept separately; revert by re-uploading its index.html/styles.css/app.js.
