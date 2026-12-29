@@ -215,3 +215,16 @@ add button, View in AR banner (Try Now opens first 3D dish), fixed bottom
 nav (Home / Search / centre Play Games / Cart badge / More) with safe-area
 padding. Upload must include the `assets` folder (`assets/hero-coffee.jpg`)
 along with index.html/styles.css/app.js/README.md.
+
+## Light premium interface fix (2026-12-29)
+User feedback on the dark interface: the decorative round ellipse/ring under
+the featured dish is removed, dish photos were half-cut, and the background
+was too dark. Now: warm cream/ivory background, white cards, dark brown
+text, gold accents/buttons; hero keeps `assets/hero-coffee.jpg` under a light
+cream overlay (cup right, readable headline left). Dish photos use
+`object-fit: contain` on a light cream stage in menu cards, the featured
+View in 3D panel, the mobile View in AR banner and the dish sheet, so the
+full dish/plate is always visible and never cropped. Organised mobile
+layout, Play Games, cart/order/table, hidden Admin and games lazy-load are
+unchanged. Upload `index.html`, `styles.css`, `app.js`, `README.md` plus the
+whole `assets` folder (`assets/hero-coffee.jpg`).
