@@ -248,3 +248,43 @@ nav fits with content padding. Upload `index.html`, `styles.css`, `app.js`,
 - 3D & AR badge/button only for dishes with a real .glb model URL.
 - Category pills/sidebar: tap filters dishes, active state moves, search
   clears, page scrolls to the results heading.
+
+## Loyalty + Takeaway + OTP login (demo) — 2027-01-01
+Three features sharing one identity: the customer's verified mobile number.
+Browsing menu/3D/games needs no login. At order time (dine-in and takeaway)
+the customer enters their mobile number and verifies an OTP.
+- **OTP is DEMO ONLY:** no real SMS is sent. Tapping "Send OTP" shows a
+  4-digit demo code on screen (clearly labelled); typing it verifies the
+  number. Real SMS/OTP provider is added at client onboarding (SMS costs
+  ~15-25 paise per message). The server requires the OTP-verified flag, so
+  no order can be placed without the OTP step.
+- **Loyalty:** 9 visits within 6 months → 10th visit free dish (owner-chosen
+  mocktail/pasta, capped at ₹299; if the dish costs more, customer pays only
+  the difference). 4th visit → 10% off reward (max ₹100) on a later order.
+  One visit per day per number, only when order subtotal is ₹299+. Redeeming
+  the free dish resets the cycle (that order can count as visit 1). Progress
+  dots + rewards show in the cart and after ordering. Admin → **Loyalty** tab:
+  customer list (phone, visits, last visit, reward status), free-dish/cap
+  settings, demo reset, remove customer.
+- **Demo numbers** (seeded by the SQL, also work on-device before SQL):
+  `9000000004` = 4 visits, 10% off ready · `9000000007` = 7 visits ·
+  `9000000009` = 9 visits, free dish unlocked. Verify with the on-screen
+  demo OTP, add a dish of ₹299+, and use the reward button in the cart.
+- **Takeaway:** Dine-in/Takeaway toggle in cart. Takeaway = name + verified
+  phone + pickup time (ASAP ~20 min or slots) + **online payment only**
+  (demo UPI/card step, clearly labelled, no COD anywhere, no real card
+  details collected). After payment: pickup code (e.g. MC-4821), status
+  steps Order received → Preparing → Ready for pickup, ready-by time.
+  One-tap "Reorder last takeaway" (saved on the customer's phone).
+  Admin orders show type, pickup code/time and "Paid online (demo)".
+  Real payment gateway (e.g. Razorpay ~2%) is added at client onboarding.
+- **One Supabase step:** run `supabase/loyalty-migration.sql` once in the
+  Supabase SQL Editor (additive: `loyalty_customers` table, order columns
+  `customer_phone/loyalty_discount/loyalty_note/order_type/pickup_time/
+  pickup_code/payment_status`, settings `loyalty_free_dish_id/loyalty_cap`,
+  demo rows). It is also appended to `supabase/schema-and-seed.sql` for fresh
+  setups. **Before the SQL is run**, orders still go through and loyalty
+  progress is kept on the customer's phone (demo fallback); only the seeded
+  demo numbers can redeem a reward in that state, so a forged request cannot
+  take a free dish/discount before setup. Run the SQL before real customers
+  so visits sync across phones and every reward is validated server-side.

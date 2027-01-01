@@ -95,9 +95,44 @@
 <button id="stickyCart" class="sticky-cart hidden"><span>🛒 <span id="stickyCartText">0 items</span></span><strong>Proceed to Checkout →</strong></button>
 
 <div id="sheet" class="sheet hidden"><div class="sheetcard"><button class="close" data-close aria-label="Close">×</button><div id="sheetBody"></div></div></div>
-<div id="cartDrawer" class="sheet hidden"><div class="sheetcard"><button class="close" data-close aria-label="Close">×</button><h2>Your order</h2><div id="cartItems"></div>
-<label>Table<select id="tableSelect"></select></label><label>Your name (optional)<input id="customerName" placeholder="Name"></label>
-<div class="totalrow"><span>Total</span><strong id="cartTotal">₹0</strong></div><button class="primary big" id="placeOrder">Place order</button><div id="orderStatus"></div></div></div>
+<div id="cartDrawer" class="sheet hidden"><div class="sheetcard"><button class="close" data-close aria-label="Close">×</button><h2>Your order</h2>
+<div id="reorderBox"></div><div id="cartItems"></div>
+<div class="order-type" role="group" aria-label="Order type">
+<button type="button" id="typeDine" class="active">🍽 Dine-in<small>Order to your table</small></button>
+<button type="button" id="typeTakeaway">🥡 Takeaway<small>Order ahead, pick up</small></button>
+</div>
+<div id="dineFields"><label>Table<select id="tableSelect"></select></label><label>Your name (optional)<input id="customerName" placeholder="Name" autocomplete="name"></label></div>
+<div id="takeawayFields" class="hidden">
+<label>Your name<input id="takeawayName" placeholder="Name for pickup" autocomplete="name"></label>
+<label>Pickup time<select id="pickupTime"></select></label>
+<p class="pay-note">🔒 Takeaway is <strong>online payment only</strong>. No cash on pickup.</p>
+</div>
+<div class="loyalty-box" id="loyaltyBox">
+ <div class="loyalty-head"><strong>⭐ Loyalty — 9 visits, 10th dish free</strong><small>Visit = order of ₹299+, once a day · 4th visit gets 10% off</small></div>
+ <label>Mobile number<input id="loyaltyPhone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="16" placeholder="10-digit mobile number"></label>
+ <div id="otpBox">
+  <button type="button" id="sendOtp" class="otp-btn">Send OTP</button>
+  <div id="otpEntry" class="hidden">
+   <p class="pay-note" id="otpDemoNote"></p>
+   <div class="otp-row"><input id="otpInput" type="tel" inputmode="numeric" maxlength="4" placeholder="4-digit OTP" aria-label="OTP">
+   <button type="button" id="verifyOtp" class="otp-btn">Verify</button></div>
+  </div>
+  <p class="verified-note hidden" id="verifiedNote">✓ Number verified</p>
+ </div>
+ <div id="loyaltyStatus"><p class="muted">Verify your number to see your visits and rewards. Browsing the menu needs no login.</p></div>
+</div>
+<div id="cartSummary"></div>
+<div class="totalrow"><span>Total</span><strong id="cartTotal">₹0</strong></div>
+<button class="primary big" id="placeOrder">Place order</button>
+<div id="paymentStep" class="hidden">
+<h3>Pay online</h3>
+<p class="muted" id="paymentSummary"></p>
+<p class="pay-note">Demo payment — no real money is charged and no card or UPI details are asked for. In the live café version this step opens the café's payment gateway.</p>
+<button class="primary big" id="payUpi">Pay with UPI · <span class="payAmount"></span></button>
+<button class="pay-alt" id="payCard">Pay with card (demo)</button>
+<button class="pay-back" id="payBack">← Back to order details</button>
+</div>
+<div id="orderStatus"></div></div></div>
 
 <div id="adminLogin" class="sheet hidden"><div class="sheetcard small"><button class="close" data-close aria-label="Close">×</button><h2>Admin log in</h2><p class="muted">Owner only. Customers never see this.</p>
 <label>Password<input type="password" id="adminPass" autocomplete="current-password"></label><p id="loginError" class="error"></p><button class="primary big" id="loginBtn">Log in</button></div></div>

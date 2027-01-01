@@ -360,3 +360,58 @@ body{overscroll-behavior-y:none}
  footer{padding:24px 16px 10px;margin:0}
  .hero{min-height:0!important}
 }
+
+/* Loyalty + OTP demo + Takeaway */
+.order-type{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 6px}
+.order-type button{border:1.5px solid var(--line2);background:#fff;border-radius:16px;padding:13px 10px;font:inherit;font-weight:800;color:var(--cream);cursor:pointer;text-align:center}
+.order-type button small{display:block;font-weight:600;color:var(--muted);font-size:12px;margin-top:3px}
+.order-type button.active{border-color:var(--gold);background:#fdf3dc;box-shadow:0 6px 18px #c9972f26}
+.pay-note{background:#fdf3dc;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13.5px;color:#5c4517}
+#paymentStep{margin-top:16px;border-top:1px solid var(--line2);padding-top:6px}
+#paymentStep .primary{width:100%}
+.pay-alt{width:100%;margin-top:10px;border:1.5px solid var(--gold);background:#fff;color:#7a5a12;border-radius:999px;padding:12px 22px;font:inherit;font-weight:800;cursor:pointer}
+.pay-back{display:block;margin:12px auto 0;border:0;background:none;color:var(--muted);font:inherit;font-weight:700;cursor:pointer}
+.reorder{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fdf3dc;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:12px 0}
+.reorder button{flex:0 0 auto;border:0;border-radius:999px;padding:10px 18px;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#241a05;font:inherit;font-weight:900;cursor:pointer}
+.order-done{text-align:center}
+.pickup-code{font-size:40px;font-weight:900;letter-spacing:.08em;color:#7a5a12;margin:6px 0}
+.status-steps{display:flex;justify-content:space-between;gap:6px;margin:18px 0 12px}
+.status-steps .step{flex:1;text-align:center;color:var(--muted);font-size:12px;font-weight:700}
+.status-steps .step i{display:flex;align-items:center;justify-content:center;width:30px;height:30px;margin:0 auto 6px;border-radius:50%;border:2px solid var(--line2);background:#fff;font-style:normal}
+.status-steps .step.done{color:#3d7a2e}.status-steps .step.done i{border-color:#3d7a2e;background:#e8f5e0}
+.status-steps .step.now{color:#7a5a12}.status-steps .step.now i{border-color:var(--gold);background:#fdf3dc;box-shadow:0 0 0 4px #c9972f22}
+.order-badge{display:inline-block;background:#fdf3dc;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;color:#7a5a12;margin-top:4px}
+.order-badge.paid{background:#e8f5e0;border-color:#b7dcab;color:#2e5c22}
+.loyalty-box{margin:16px 0 4px;border:1.5px solid var(--line);background:linear-gradient(180deg,#fffaf0,#fdf3dc);border-radius:18px;padding:14px}
+.loyalty-head strong{display:block;font-size:15px}
+.loyalty-head small{display:block;color:var(--muted);margin:3px 0 10px;font-size:12.5px}
+.otp-btn{border:0;border-radius:999px;padding:11px 20px;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#241a05;font:inherit;font-weight:900;cursor:pointer;margin-top:8px}
+.otp-row{display:flex;gap:10px;align-items:center}
+.otp-row input{flex:1;min-width:0;font-size:18px;letter-spacing:.25em;text-align:center}
+.otp-row .otp-btn{margin-top:0;flex:0 0 auto}
+.verified-note{color:#2e5c22;font-weight:800;margin:10px 0 0}
+.loyalty-progress{display:flex;justify-content:space-between;gap:10px;margin-top:14px;font-size:14px}
+.dots{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}
+.dots .dot{width:30px;height:30px;border-radius:50%;border:2px solid var(--line2);background:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--muted)}
+.dots .dot.filled{border-color:var(--gold);background:linear-gradient(180deg,var(--gold2),var(--gold));color:#241a05}
+.dots .dot.mid-dot{border-style:dashed}
+.reward-btn{display:block;width:100%;margin-top:12px;border:1.5px solid var(--gold);background:#fff;color:#7a5a12;border-radius:14px;padding:13px;font:inherit;font-weight:900;cursor:pointer}
+.reward-btn.on{background:#e8f5e0;border-color:#7fbf6a;color:#2e5c22}
+.reward-on{color:#2e5c22;font-weight:800}
+.free-badge{background:#2e5c22;color:#fff;border-radius:999px;padding:2px 8px;font-size:10.5px;font-weight:900;vertical-align:middle}
+.free-line{background:#f2f9ec;border-radius:12px;padding:8px}
+.summaryrow{display:flex;justify-content:space-between;padding:6px 2px;font-weight:700}
+.summaryrow.green{color:#2e5c22}
+.loyalty-after{background:#fdf3dc;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-weight:700}
+@media(max-width:640px){
+ .order-type{gap:8px}.order-type button{padding:12px 6px;font-size:14px}
+ .pickup-code{font-size:34px}
+ .reorder{align-items:flex-start}
+ #cartDrawer input,#cartDrawer select{font-size:16px}
+ .otp-row input{font-size:18px}
+ .dots{gap:5px}.dots .dot{width:27px;height:27px}
+ .loyalty-progress{flex-wrap:wrap}
+ .status-steps .step{font-size:11px}
+ .loyalty-box{padding:12px}
+ button:disabled{opacity:.55}
+}
