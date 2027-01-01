@@ -13,7 +13,7 @@ Stack (free tiers, no build step):
   The Supabase service-role key exists only in Vercel env vars, never in the browser.
 
 Default admin password: `Mudcoffee@123` — open Admin by tapping the **M** logo 5 times
-or adding `#admin` to the link. Customers see no Admin button and need no login.
+or adding `#admin` to the link. Customers see no Admin button and need no login to browse; at order time they verify an email OTP (below).
 
 ---
 
@@ -41,9 +41,10 @@ or adding `#admin` to the link. Customers see no Admin button and need no login.
 1. Go to https://vercel.com → **Sign Up** → **Continue with GitHub**.
 2. **Add New… → Project** → Import `mud-coffee-3d-menu`.
 3. Framework Preset: **Other**. Leave build/output settings empty (no build step).
-4. Before deploying, open **Environment Variables** and add all four from `.env.example`:
+4. Before deploying, open **Environment Variables** and add all five from `.env.example`:
    - `SUPABASE_URL` = your Project URL
    - `SUPABASE_SERVICE_ROLE_KEY` = service_role key
+   - `SUPABASE_ANON_KEY` = anon/public key (enables real email OTP; used server-side only)
    - `ADMIN_PASSWORD_HASH` = `8a067b654f7675e7df408f1cb56d134caf65ac043e266db8666e718fcf6d117b`
    - `ADMIN_SESSION_SECRET` = any long random text (30+ characters)
 5. Click **Deploy**. Wait ~1 minute. Vercel gives your link, like
@@ -249,42 +250,79 @@ nav fits with content padding. Upload `index.html`, `styles.css`, `app.js`,
 - Category pills/sidebar: tap filters dishes, active state moves, search
   clears, page scrolls to the results heading.
 
-## Loyalty + Takeaway + OTP login (demo) — 2027-01-01
-Three features sharing one identity: the customer's verified mobile number.
-Browsing menu/3D/games needs no login. At order time (dine-in and takeaway)
-the customer enters their mobile number and verifies an OTP.
-- **OTP is DEMO ONLY:** no real SMS is sent. Tapping "Send OTP" shows a
-  4-digit demo code on screen (clearly labelled); typing it verifies the
-  number. Real SMS/OTP provider is added at client onboarding (SMS costs
-  ~15-25 paise per message). The server requires the OTP-verified flag, so
-  no order can be placed without the OTP step.
+## Loyalty + Takeaway + Email OTP — 2027-01-01
+Identity at order time (dine-in and takeaway): **name + mobile number +
+email**. Browsing menu/3D/games needs no login. The OTP is emailed (free —
+no SMS cost); the mobile number is the loyalty key, and name + number +
+email are stored with the order and in Admin → Loyalty, so the owner builds
+a customer list with every order.
+- **Real email OTP route:** `/api/email-otp` calls Supabase Auth email OTP
+  (`signInWithOtp`/`verifyOtp` equivalents) server-side using
+  `SUPABASE_ANON_KEY` from Vercel env. No key reaches the browser; the
+  service-role key is never used for OTP. After Supabase verifies the
+  6-digit code, the server issues a 30-minute signed token bound to
+  name+phone+email, and `/api/orders` requires it — a forged
+  `otp_verified` flag alone cannot place an order in real mode.
+- **Demo fallback only when not configured:** if `SUPABASE_ANON_KEY` is
+  missing in Vercel, the site shows a clearly-labelled 6-digit demo code
+  on screen and says no email was sent, so the demo never breaks. In that
+  mode the server accepts the client flag (demo trust limitation). Add the
+  anon key + dashboard steps below to switch to real email; errors/rate
+  limits are shown honestly and never fall back silently.
 - **Loyalty:** 9 visits within 6 months → 10th visit free dish (owner-chosen
   mocktail/pasta, capped at ₹299; if the dish costs more, customer pays only
   the difference). 4th visit → 10% off reward (max ₹100) on a later order.
-  One visit per day per number, only when order subtotal is ₹299+. Redeeming
-  the free dish resets the cycle (that order can count as visit 1). Progress
-  dots + rewards show in the cart and after ordering. Admin → **Loyalty** tab:
-  customer list (phone, visits, last visit, reward status), free-dish/cap
-  settings, demo reset, remove customer.
-- **Demo numbers** (seeded by the SQL, also work on-device before SQL):
-  `9000000004` = 4 visits, 10% off ready · `9000000007` = 7 visits ·
-  `9000000009` = 9 visits, free dish unlocked. Verify with the on-screen
-  demo OTP, add a dish of ₹299+, and use the reward button in the cart.
-- **Takeaway:** Dine-in/Takeaway toggle in cart. Takeaway = name + verified
-  phone + pickup time (ASAP ~20 min or slots) + **online payment only**
+  One visit per day per mobile number, only when order subtotal is ₹299+.
+  Redeeming the free dish resets the cycle (that order can count as visit 1).
+  Progress dots + rewards show in the cart and after ordering. Admin →
+  **Loyalty** tab: customer list (name, phone, email, visits, last visit,
+  reward status), free-dish/cap settings, demo reset, remove customer.
+  Admin Orders show name, phone and email.
+- **Demo numbers** (seeded by the SQL, also work on-device before SQL; use
+  any name + any email you can read, or the demo code if email OTP is not
+  configured yet): `9000000004` = 4 visits, 10% off ready ·
+  `9000000007` = 7 visits · `9000000009` = 9 visits, free dish unlocked.
+- **Takeaway:** Dine-in/Takeaway toggle in cart. Takeaway = verified
+  identity + pickup time (ASAP ~20 min or slots) + **online payment only**
   (demo UPI/card step, clearly labelled, no COD anywhere, no real card
   details collected). After payment: pickup code (e.g. MC-4821), status
   steps Order received → Preparing → Ready for pickup, ready-by time.
   One-tap "Reorder last takeaway" (saved on the customer's phone).
   Admin orders show type, pickup code/time and "Paid online (demo)".
   Real payment gateway (e.g. Razorpay ~2%) is added at client onboarding.
-- **One Supabase step:** run `supabase/loyalty-migration.sql` once in the
-  Supabase SQL Editor (additive: `loyalty_customers` table, order columns
-  `customer_phone/loyalty_discount/loyalty_note/order_type/pickup_time/
-  pickup_code/payment_status`, settings `loyalty_free_dish_id/loyalty_cap`,
-  demo rows). It is also appended to `supabase/schema-and-seed.sql` for fresh
-  setups. **Before the SQL is run**, orders still go through and loyalty
-  progress is kept on the customer's phone (demo fallback); only the seeded
-  demo numbers can redeem a reward in that state, so a forged request cannot
-  take a free dish/discount before setup. Run the SQL before real customers
-  so visits sync across phones and every reward is validated server-side.
+- **One Supabase SQL step:** run `supabase/loyalty-migration.sql` once in
+  the Supabase SQL Editor (additive, safe to re-run: `loyalty_customers`
+  incl. `customer_email`, order columns `customer_phone/customer_email/
+  loyalty_discount/loyalty_note/order_type/pickup_time/pickup_code/
+  payment_status`, settings `loyalty_free_dish_id/loyalty_cap`, demo rows).
+  Also appended to `supabase/schema-and-seed.sql` for fresh setups.
+  **Before the SQL is run**, orders still go through and loyalty progress
+  is kept on the customer's phone (demo fallback); only the seeded demo
+  numbers can redeem a reward in that state.
+
+### Turn on REAL email OTP (owner, one time, ~10 minutes)
+1. Supabase Dashboard → **Project Settings → API** → copy the **anon /
+   public** key → Vercel → Project → Settings → Environment Variables →
+   add `SUPABASE_ANON_KEY` → **Redeploy** (Deployments → ⋯ → Redeploy).
+2. Supabase → **Authentication → Providers → Email**: enable the Email
+   provider and email sign-ups; set **Email OTP length = 6** (expiry
+   3600s default is fine). Save.
+3. Supabase → **Authentication → Email Templates**: edit **Magic Link**
+   AND **Confirm sign up** templates so the body shows the code, e.g.
+   `<h2>Your Mud Coffee OTP</h2><p>Enter this code to place your order: <strong>{{ .Token }}</strong></p>`
+   Without `{{ .Token }}` the email contains a link instead of a code and
+   the 6-digit entry will not work. (New customers get the Confirm sign up
+   template first, returning customers get Magic Link — both need it.)
+4. Supabase → **Authentication → URL Configuration**: set **Site URL** to
+   the live site (e.g. `https://mud-coffee-menu.vercel.app`). The code
+   flow itself does not redirect, but templates reference the site URL.
+5. **Custom SMTP for real customers (important):** Supabase's built-in
+   email service is rate-limited and only delivers to project team members
+   — real café customers will not receive OTPs through it. Before launch,
+   set up custom SMTP (Authentication → Emails → SMTP Settings) with a
+   provider such as Resend/Brevo/SES (free tiers exist; a verified sending
+   domain is normally required). Until then, test only with team-member
+   email addresses.
+6. Test: place a test order with your own email → code arrives → verify →
+   order appears in Admin with name, phone, email. Wrong/expired code and
+   resend-too-fast show clear errors (Supabase allows ~1 OTP/minute/email).

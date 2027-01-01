@@ -101,23 +101,25 @@
 <button type="button" id="typeDine" class="active">🍽 Dine-in<small>Order to your table</small></button>
 <button type="button" id="typeTakeaway">🥡 Takeaway<small>Order ahead, pick up</small></button>
 </div>
-<div id="dineFields"><label>Table<select id="tableSelect"></select></label><label>Your name (optional)<input id="customerName" placeholder="Name" autocomplete="name"></label></div>
+<div id="dineFields"><label>Table<select id="tableSelect"></select></label></div>
 <div id="takeawayFields" class="hidden">
-<label>Your name<input id="takeawayName" placeholder="Name for pickup" autocomplete="name"></label>
 <label>Pickup time<select id="pickupTime"></select></label>
 <p class="pay-note">🔒 Takeaway is <strong>online payment only</strong>. No cash on pickup.</p>
 </div>
 <div class="loyalty-box" id="loyaltyBox">
  <div class="loyalty-head"><strong>⭐ Loyalty — 9 visits, 10th dish free</strong><small>Visit = order of ₹299+, once a day · 4th visit gets 10% off</small></div>
+ <label>Your name<input id="customerName" placeholder="Full name" autocomplete="name" maxlength="80"></label>
  <label>Mobile number<input id="loyaltyPhone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="16" placeholder="10-digit mobile number"></label>
+ <label>Email for OTP<input id="customerEmail" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="you@example.com"></label>
+ <p class="pay-note">We email a 6-digit OTP to verify your order. Your name and mobile number are saved with the café for loyalty visits.</p>
  <div id="otpBox">
-  <button type="button" id="sendOtp" class="otp-btn">Send OTP</button>
+  <button type="button" id="sendOtp" class="otp-btn">Email me the OTP</button>
   <div id="otpEntry" class="hidden">
    <p class="pay-note" id="otpDemoNote"></p>
-   <div class="otp-row"><input id="otpInput" type="tel" inputmode="numeric" maxlength="4" placeholder="4-digit OTP" aria-label="OTP">
+   <div class="otp-row"><input id="otpInput" type="tel" inputmode="numeric" maxlength="6" placeholder="6-digit OTP" aria-label="OTP">
    <button type="button" id="verifyOtp" class="otp-btn">Verify</button></div>
   </div>
-  <p class="verified-note hidden" id="verifiedNote">✓ Number verified</p>
+  <p class="verified-note hidden" id="verifiedNote">✓ Email verified</p>
  </div>
  <div id="loyaltyStatus"><p class="muted">Verify your number to see your visits and rewards. Browsing the menu needs no login.</p></div>
 </div>

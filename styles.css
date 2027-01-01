@@ -385,6 +385,7 @@ body{overscroll-behavior-y:none}
 .loyalty-box{margin:16px 0 4px;border:1.5px solid var(--line);background:linear-gradient(180deg,#fffaf0,#fdf3dc);border-radius:18px;padding:14px}
 .loyalty-head strong{display:block;font-size:15px}
 .loyalty-head small{display:block;color:var(--muted);margin:3px 0 10px;font-size:12.5px}
+.loyalty-box label{display:block;margin-top:10px;font-weight:700}.loyalty-box label input{margin-top:5px;width:100%;box-sizing:border-box}
 .otp-btn{border:0;border-radius:999px;padding:11px 20px;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#241a05;font:inherit;font-weight:900;cursor:pointer;margin-top:8px}
 .otp-row{display:flex;gap:10px;align-items:center}
 .otp-row input{flex:1;min-width:0;font-size:18px;letter-spacing:.25em;text-align:center}

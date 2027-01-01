@@ -57,6 +57,7 @@ select setval(pg_get_serial_sequence('public.cafe_tables','id'),(select max(id) 
 create table if not exists public.loyalty_customers(
   phone text primary key,
   customer_name text default '',
+  customer_email text default '',
   visits int not null default 0,
   total_visits int not null default 0,
   cycle_started_on date not null default current_date,
@@ -72,6 +73,9 @@ alter table public.loyalty_customers enable row level security;
 -- No public policies: browser never talks to Supabase directly; Vercel API uses service-role key.
 
 alter table public.orders add column if not exists customer_phone text default '';
+alter table public.orders add column if not exists customer_email text default '';
+-- Existing installs: add email to loyalty customers (safe to re-run)
+alter table public.loyalty_customers add column if not exists customer_email text default '';
 alter table public.orders add column if not exists loyalty_discount numeric not null default 0;
 alter table public.orders add column if not exists loyalty_note text default '';
 

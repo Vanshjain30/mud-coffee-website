@@ -48,12 +48,15 @@ module.exports=async(req,res)=>{
     if(action==='loyaltyDemoReset'){
       const today=L.istDate();
       const rows=Object.keys(L.DEMO_PHONES).map(ph=>{const s=L.demoState(ph,today);
-        return {phone:s.phone,customer_name:s.customer_name,visits:s.visits,total_visits:s.total_visits,
+        return {phone:s.phone,customer_name:s.customer_name,customer_email:s.customer_email||'',visits:s.visits,total_visits:s.total_visits,
           cycle_started_on:s.cycle_started_on,last_visit_on:s.last_visit_on,
           mid_reward_available:s.mid_reward_available,mid_reward_used:false,
           free_reward_available:s.free_reward_available,updated_at:new Date().toISOString()}});
-      await sb('loyalty_customers?on_conflict=phone',{method:'POST',
-        headers:{Prefer:'return=representation,resolution=merge-duplicates'},body:JSON.stringify(rows)});
+      try{await sb('loyalty_customers?on_conflict=phone',{method:'POST',
+        headers:{Prefer:'return=representation,resolution=merge-duplicates'},body:JSON.stringify(rows)})}
+      catch(e){await sb('loyalty_customers?on_conflict=phone',{method:'POST',
+        headers:{Prefer:'return=representation,resolution=merge-duplicates'},
+        body:JSON.stringify(rows.map(({customer_email,...r})=>r))})}
       return res.json({ok:true,demo:rows.map(r=>r.phone)});
     }
     if(action==='settings'){

@@ -1,4 +1,4 @@
-const {sb,configured,body,seed}=require('../lib/db');
+const {sb,configured,body,seed,verify,emailOtpConfigured}=require('../lib/db');
 const L=require('../lib/loyalty');
 
 async function loyaltySettings(){
@@ -23,16 +23,27 @@ module.exports=async(req,res)=>{
     return res.json(rows[0]);
   }
   if(req.method!=='POST')return res.status(405).json({error:'Method not allowed'});
-  const {items,table_name,table_token,customer_name,customer_phone,loyalty_redeem,order_type,pickup_time,payment_status,payment_method,otp_verified}=body(req);
+  const {items,table_name,table_token,customer_name,customer_phone,customer_email,loyalty_redeem,order_type,pickup_time,payment_status,payment_method,otp_verified,verification_token}=body(req);
   if(!Array.isArray(items)||!items.length)return res.status(400).json({error:'Cart is empty'});
-  const phone=customer_phone?L.normalizePhone(customer_phone):'';
-  if(customer_phone&&!phone)return res.status(400).json({error:'Enter a valid 10-digit phone number for loyalty'});
+  const phone=L.normalizePhone(customer_phone);
+  const email=L.normalizeEmail(customer_email);
+  const name=String(customer_name||'').trim().slice(0,80);
   const redeem=['mid','free'].includes(loyalty_redeem)?loyalty_redeem:'';
   const isTakeaway=order_type==='takeaway';
-  // Demo OTP is verified on-screen (no real SMS yet); server requires the flag
-  // so no order is placed without the OTP step. Real OTP provider at onboarding.
-  if(!phone||otp_verified!==true)return res.status(400).json({error:'Verify your mobile number with OTP to order'});
-  if(isTakeaway&&!String(customer_name||'').trim())return res.status(400).json({error:'Enter your name for pickup'});
+  if(!name)return res.status(400).json({error:'Enter your name'});
+  if(!phone)return res.status(400).json({error:'Enter a valid 10-digit mobile number'});
+  if(!email)return res.status(400).json({error:'Enter a valid email address'});
+  // Email OTP: when real Supabase email OTP is configured, require the signed
+  // verification token issued by /api/email-otp after Supabase verified the
+  // code (bound to this name+phone+email). Only in unconfigured demo mode is
+  // the client flag accepted (labelled demo trust limitation in README).
+  if(emailOtpConfigured()){
+    const v=verify(verification_token||'');
+    if(!v||v.kind!=='email_otp'||v.email!==email||v.phone!==phone||v.name!==name)
+      return res.status(400).json({error:'Verify your email OTP to order'});
+  }else if(otp_verified!==true){
+    return res.status(400).json({error:'Verify your email OTP to order'});
+  }
   if(isTakeaway&&payment_status!=='paid_demo')return res.status(400).json({error:'Takeaway is online payment only'});
   if(isTakeaway){
     const pt=pickup_time?new Date(pickup_time).getTime():NaN;
@@ -71,7 +82,7 @@ module.exports=async(req,res)=>{
     return res.json({id:1,status:'pending',total,subtotal,loyalty_discount:discount,
       order_type:isTakeaway?'takeaway':'dine_in',pickup_code:pickupCode,
       pickup_time:isTakeaway?pickup_time:null,payment_status:isTakeaway?'paid_demo':'',
-      customer_name:customer_name||'',table_name:table_name||'',
+      customer_name:name,customer_phone:phone,customer_email:email,table_name:table_name||'',
       tracking_token:'demo',demo:true,loyalty:null,loyalty_fallback:true});
   }
   try{
@@ -108,7 +119,7 @@ module.exports=async(req,res)=>{
 
     let loyaltyResult=null;
     if(phone&&loyaltyDb){
-      loyaltyResult=L.applyOrder(loyaltyState,{today,subtotal,redeem,name:customer_name||''});
+      loyaltyResult=L.applyOrder(loyaltyState,{today,subtotal,redeem,name,email});
     }
     const discount=redeem==='mid'?L.midDiscount(subtotal):0;
     const total=Math.max(0,lines.reduce((s,l)=>s+Number(l.price)*l.qty,0)-discount);
@@ -125,16 +136,18 @@ module.exports=async(req,res)=>{
       }
     }
     let order;
-    const base={table_name:table_name||'',table_token:table_token||'',customer_name:customer_name||'',total,status:'pending'};
-    const full={...base,customer_phone:phone,loyalty_discount:discount,loyalty_note:note,
+    const base={table_name:table_name||'',table_token:table_token||'',customer_name:name,total,status:'pending'};
+    const full={...base,customer_phone:phone,customer_email:email,loyalty_discount:discount,loyalty_note:note,
       order_type:isTakeaway?'takeaway':'dine_in',pickup_code:pickupCode,
       pickup_time:isTakeaway&&pickup_time?pickup_time:null,
       payment_status:isTakeaway?'paid_demo':''};
     try{
       [order]=await sb('orders',{method:'POST',body:JSON.stringify(full)});
     }catch(e){
-      try{[order]=await sb('orders',{method:'POST',body:JSON.stringify({...base,customer_phone:phone,loyalty_discount:discount,loyalty_note:note})})}
-      catch(e2){[order]=await sb('orders',{method:'POST',body:JSON.stringify(base)})}
+      // Older DB without newest columns: degrade stepwise, order still places.
+      try{const {customer_email:_drop,...noEmail}=full;[order]=await sb('orders',{method:'POST',body:JSON.stringify(noEmail)})}
+      catch(e2){try{[order]=await sb('orders',{method:'POST',body:JSON.stringify({...base,customer_phone:phone,loyalty_discount:discount,loyalty_note:note})})}
+      catch(e3){[order]=await sb('orders',{method:'POST',body:JSON.stringify(base)})}}
     }
     order={...full,...order,pickup_code:order.pickup_code||pickupCode,
       order_type:order.order_type||full.order_type,pickup_time:order.pickup_time||full.pickup_time,
@@ -142,14 +155,18 @@ module.exports=async(req,res)=>{
     await sb('order_items',{method:'POST',body:JSON.stringify(lines.map(l=>({order_id:order.id,...l})))});
     if(phone&&loyaltyDb&&loyaltyResult){
       const s=loyaltyResult.state;
-      const row={phone:s.phone,customer_name:s.customer_name||customer_name||'',visits:s.visits,
+      const row={phone:s.phone,customer_name:s.customer_name||name,customer_email:s.customer_email||email,visits:s.visits,
         total_visits:s.total_visits||0,cycle_started_on:s.cycle_started_on,last_visit_on:s.last_visit_on,
         mid_reward_available:!!s.mid_reward_available,mid_reward_used:!!s.mid_reward_used,
         free_reward_available:!!s.free_reward_available,last_order_at:new Date().toISOString(),
         updated_at:new Date().toISOString()};
       await sb('loyalty_customers?on_conflict=phone',{method:'POST',
         headers:{Prefer:'return=representation,resolution=merge-duplicates'},body:JSON.stringify(row)})
-        .catch(()=>{});
+        .catch(async()=>{ // DB without customer_email column yet (migration not re-run)
+          const {customer_email:_drop,...oldRow}=row;
+          await sb('loyalty_customers?on_conflict=phone',{method:'POST',
+            headers:{Prefer:'return=representation,resolution=merge-duplicates'},body:JSON.stringify(oldRow)}).catch(()=>{});
+        });
     }
     res.json({...order,subtotal,loyalty_discount:discount,loyalty_note:note,
       loyalty:loyaltyResult?{...L.statusOf(loyaltyResult.state,today),

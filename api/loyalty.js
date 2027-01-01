@@ -1,6 +1,7 @@
 const {sb,configured,body}=require('../lib/db');
 const L=require('../lib/loyalty');
-// POST {phone} -> loyalty status. No OTP/login: phone is only a loyalty ID.
+// POST {phone} -> loyalty status. Phone is the loyalty key; identity is
+// verified by email OTP at order time (/api/email-otp).
 // If the loyalty table is not created yet, returns {available:false} so the
 // frontend falls back to on-device demo storage until the owner runs the SQL.
 module.exports=async(req,res)=>{

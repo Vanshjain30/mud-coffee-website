@@ -89,12 +89,14 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheets()});
 $$('[data-close]').forEach(b=>b.onclick=closeSheets);
 $('#search').oninput=renderMenu;$('#vegOnly').onchange=renderMenu;const openCart=()=>{$('#cartDrawer').classList.remove('hidden');document.body.style.overflow='hidden';renderCart()};$('#cartBtn').onclick=openCart;$('#stickyCart').onclick=openCart;
 const thEl=$('#tableHeader');if(thEl)thEl.onchange=()=>{if(thEl.value){$('#tableSelect').value=thEl.value;toast(thEl.value+' selected')}};
-// ---- Loyalty + OTP (demo) + Takeaway ----
-let orderType='dine_in',loyaltyStatus=null,loyaltyRedeem='',verifiedPhone='',demoOtp='',otpPhone='',submitting=false;
+// ---- Loyalty + Email OTP + Takeaway ----
+let orderType='dine_in',loyaltyStatus=null,loyaltyRedeem='',verifiedPhone='',verifiedEmail='',verificationToken='',demoOtp='',otpEmail='',otpMode='',otpCooldownUntil=0,submitting=false;
 // A free-dish line saved from an earlier session has no verified reward behind it now.
 if(cart.some(l=>l.loyalty_free)){cart=cart.filter(l=>!l.loyalty_free);sessionStorage.setItem('cart',JSON.stringify(cart))}
 const DEMO_VISITS={'9000000004':4,'9000000007':7,'9000000009':9};
 const normPhone=p=>{let d=String(p||'').replace(/\D/g,'');if(d.length===12&&d.startsWith('91'))d=d.slice(2);if(d.length===11&&d.startsWith('0'))d=d.slice(1);return /^[6-9]\d{9}$/.test(d)?d:''};
+const normEmail=e=>{const v=String(e||'').trim().toLowerCase();return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)&&v.length<=254?v:''};
+const customerName=()=>$('#customerName').value.trim();
 const istToday=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 function loyaltyCap(){return Number(loyaltyStatus?.cap||state.settings.loyalty_cap||299)}
 function freeDish(){const id=loyaltyStatus?.free_dish_id||state.settings.loyalty_free_dish_id;
@@ -110,7 +112,7 @@ function statusFromLocal(s){return {phone:s.phone,visits:s.visits,visits_needed:
  mid_reward_available:!!s.mid_reward_available,free_reward_available:!!s.free_reward_available,
  cycle_started_on:s.cycle_started_on,last_visit_on:s.last_visit_on,source:'device'}}
 function applyLocalOrder(phone,subtotal,redeem){
- let s=localLoyalty(phone);const today=istToday();
+ let s=localLoyalty(phone);s.customer_name=customerName();s.customer_email=verifiedEmail;const today=istToday();
  // 6-month expiry
  const [cy,cm,cd]=s.cycle_started_on.split('-').map(Number);
  const lastDay=new Date(Date.UTC(cy,cm+6,0)).getUTCDate();
@@ -138,7 +140,7 @@ async function fetchLoyalty(phone){
  loyaltyStatus=statusFromLocal(localLoyalty(phone));renderLoyalty();
 }
 function renderLoyalty(){const box=$('#loyaltyStatus');if(!box)return;
- if(!verifiedPhone||!loyaltyStatus){box.innerHTML='<p class="muted">Verify your number to see your visits and rewards. Browsing the menu needs no login.</p>';return}
+ if(!verifiedPhone||!loyaltyStatus){box.innerHTML='<p class="muted">Verify your email OTP to see your visits and rewards. Browsing the menu needs no login.</p>';return}
  const s=loyaltyStatus,fd=freeDish(),hasFree=cart.some(l=>l.loyalty_free),sub=cartSubtotal();
  const dots=Array.from({length:9},(_,i)=>`<span class="dot ${i<s.visits?'filled':''} ${i===3?'mid-dot':''}">${i<s.visits?'✓':i+1}</span>`).join('');
  let html=`<div class="loyalty-progress"><strong>${s.visits} of 9 visits</strong><span>${s.free_reward_available?'🎁 Free dish unlocked!':`${s.visits_left} more for a free dish`}</span></div>
@@ -158,25 +160,59 @@ window.addFreeDish=()=>{const fd=freeDish();if(!fd||cart.some(l=>l.loyalty_free)
 window.removeFreeDish=()=>{cart=cart.filter(l=>!l.loyalty_free);if(loyaltyRedeem==='free')loyaltyRedeem='';saveCart()};
 window.toggleMid=()=>{if(cart.some(l=>l.loyalty_free)){toast('One reward per order — free dish is already added');return}
  loyaltyRedeem=loyaltyRedeem==='mid'?'':'mid';renderCart()};
-// OTP demo flow: no real SMS. Code is shown on screen, clearly labelled demo.
-$('#sendOtp').onclick=()=>{const phone=normPhone($('#loyaltyPhone').value);
- if(!phone){toast('Enter a valid 10-digit mobile number');$('#loyaltyPhone').focus();return}
- $('#loyaltyPhone').value=phone;otpPhone=phone;demoOtp=String(Math.floor(1000+Math.random()*9000));
- $('#otpEntry').classList.remove('hidden');$('#verifiedNote').classList.add('hidden');
- $('#otpDemoNote').innerHTML=`Demo OTP: <strong>${demoOtp}</strong> — no real SMS is sent in the demo. Real OTP comes with the live café setup.`;
- $('#sendOtp').textContent='Resend OTP';$('#otpInput').value='';$('#otpInput').focus()};
-$('#verifyOtp').onclick=async()=>{const phone=normPhone($('#loyaltyPhone').value);
- if(!demoOtp||phone!==otpPhone){toast('Tap Send OTP for this number first');return}
- if($('#otpInput').value.trim()!==demoOtp){toast('Wrong OTP — check the demo code above');return}
- verifiedPhone=phone;demoOtp='';otpPhone='';
- $('#otpEntry').classList.add('hidden');$('#verifiedNote').classList.remove('hidden');
- $('#verifiedNote').textContent=`✓ ${phone} verified (demo)`;
- toast('Number verified');await fetchLoyalty(phone);renderCart()};
+// Email OTP flow: real Supabase Auth email OTP via /api/email-otp when
+// configured; clearly-labelled on-screen demo code only when it is not.
+function identityInputs(){return {name:customerName(),phone:normPhone($('#loyaltyPhone').value),email:normEmail($('#customerEmail').value)}}
+function validIdentity(focus=true){const {name,phone,email}=identityInputs();
+ if(!name){toast('Please enter your name');if(focus)$('#customerName').focus();return null}
+ if(!phone){toast('Enter a valid 10-digit mobile number');if(focus)$('#loyaltyPhone').focus();return null}
+ if(!email){toast('Enter a valid email address');if(focus)$('#customerEmail').focus();return null}
+ return {name,phone,email}}
+function clearVerification(){verifiedPhone='';verifiedEmail='';verificationToken='';loyaltyStatus=null;$('#verifiedNote').classList.add('hidden');renderLoyalty()}
+$('#sendOtp').onclick=async()=>{const id=validIdentity();if(!id)return;
+ const wait=Math.ceil((otpCooldownUntil-Date.now())/1000);
+ if(wait>0){toast(`Please wait ${wait}s before requesting another OTP`);return}
+ $('#loyaltyPhone').value=id.phone;$('#customerEmail').value=id.email;
+ const btn=$('#sendOtp');btn.disabled=true;btn.textContent='Sending…';
+ try{const d=await api('/api/email-otp',{method:'POST',body:JSON.stringify({action:'send',...id})});
+  otpEmail=id.email;otpCooldownUntil=Date.now()+60000;
+  $('#otpEntry').classList.remove('hidden');$('#verifiedNote').classList.add('hidden');
+  if(d.configured&&d.sent){otpMode='real';demoOtp='';
+   $('#otpDemoNote').textContent=`We emailed a 6-digit OTP to ${id.email}. Check inbox and spam. It can take a minute.`;
+   toast('OTP sent to your email')}
+  else{otpMode='demo';demoOtp=String(Math.floor(100000+Math.random()*900000));
+   $('#otpDemoNote').innerHTML=`Demo OTP: <strong>${demoOtp}</strong> — email OTP is not configured yet, so no email was sent.`;
+   toast('Demo OTP shown on screen')}
+  btn.textContent='Resend OTP';$('#otpInput').value='';$('#otpInput').focus();
+ }catch(e){toast(e.message);btn.textContent='Email me the OTP'}
+ finally{btn.disabled=false}};
+$('#verifyOtp').onclick=async()=>{const id=validIdentity();if(!id)return;
+ if(!otpEmail||id.email!==otpEmail){toast('Tap “Email me the OTP” for this email first');return}
+ const code=$('#otpInput').value.trim();
+ if(!/^\d{6}$/.test(code)){toast('Enter the 6-digit OTP');$('#otpInput').focus();return}
+ const btn=$('#verifyOtp');btn.disabled=true;btn.textContent='Verifying…';
+ try{
+  if(otpMode==='real'){
+   const d=await api('/api/email-otp',{method:'POST',body:JSON.stringify({action:'verify',...id,token:code})});
+   verificationToken=d.verification_token||'';
+  }else{
+   if(code!==demoOtp){toast('Wrong OTP — check the demo code above');return}
+   verificationToken='';
+  }
+  verifiedPhone=id.phone;verifiedEmail=id.email;demoOtp='';otpEmail='';
+  $('#otpEntry').classList.add('hidden');$('#verifiedNote').classList.remove('hidden');
+  $('#verifiedNote').textContent=`✓ ${id.email} verified${otpMode==='demo'?' (demo)':''} · ${id.phone}`;
+  toast('Email verified');await fetchLoyalty(id.phone);renderCart();
+ }catch(e){toast(e.message)}
+ finally{btn.disabled=false;btn.textContent='Verify'}};
 $('#loyaltyPhone').addEventListener('input',()=>{const cur=normPhone($('#loyaltyPhone').value);
- if(cur!==otpPhone){demoOtp='';otpPhone='';$('#otpEntry').classList.add('hidden')}
- if(cur!==verifiedPhone){verifiedPhone='';loyaltyStatus=null;$('#verifiedNote').classList.add('hidden');
-  if(loyaltyRedeem||cart.some(l=>l.loyalty_free)){loyaltyRedeem='';cart=cart.filter(l=>!l.loyalty_free);saveCart();toast('Reward removed — number changed')}
-  else renderLoyalty()}});
+ if(cur!==verifiedPhone){const hadReward=loyaltyRedeem||cart.some(l=>l.loyalty_free);
+  clearVerification();
+  if(hadReward){loyaltyRedeem='';cart=cart.filter(l=>!l.loyalty_free);saveCart();toast('Reward removed — number changed')}}});
+$('#customerEmail').addEventListener('input',()=>{const cur=normEmail($('#customerEmail').value);
+ if(cur!==otpEmail){demoOtp='';otpEmail='';otpMode='';$('#otpEntry').classList.add('hidden')}
+ if(cur!==verifiedEmail)clearVerification()});
+$('#customerName').addEventListener('input',()=>{if(verifiedEmail)clearVerification()});
 // Order type + pickup
 const fmtTime=iso=>new Date(iso).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});
 function pickupSlots(){const sel=$('#pickupTime');if(!sel)return;const now=new Date(),asap=new Date(now.getTime()+20*60000);
@@ -185,7 +221,7 @@ function pickupSlots(){const sel=$('#pickupTime');if(!sel)return;const now=new D
  for(let i=0;i<6;i++){const t=new Date(slot.getTime()+i*30*60000);opts.push(`<option value="${t.toISOString()}">Pickup at ${fmtTime(t)}</option>`)}
  sel.innerHTML=opts.join('')}
 function updatePaymentSummary(){const step=$('#paymentStep');if(!step||step.classList.contains('hidden'))return;
- $('#paymentSummary').textContent=`Takeaway for ${$('#takeawayName').value.trim()} · Pickup ${fmtTime($('#pickupTime').value)} · ${money(cartPayable())}`;
+ $('#paymentSummary').textContent=`Takeaway for ${customerName()} · Pickup ${fmtTime($('#pickupTime').value)} · ${money(cartPayable())}`;
  $$('.payAmount').forEach(el=>el.textContent=money(cartPayable()))}
 function setOrderType(t){orderType=t;$('#typeDine').classList.toggle('active',t==='dine_in');$('#typeTakeaway').classList.toggle('active',t==='takeaway');
  $('#dineFields').classList.toggle('hidden',t!=='dine_in');$('#takeawayFields').classList.toggle('hidden',t!=='takeaway');
@@ -205,9 +241,10 @@ function renderReorder(){const box=$('#reorderBox');if(!box)return;let last=null
   if(!items.length){toast('Those dishes are not available right now');return}
   cart=items;
   loyaltyRedeem='';saveCart();setOrderType('takeaway');
-  if(last.name)$('#takeawayName').value=last.name;
+  if(last.name)$('#customerName').value=last.name;
   if(last.phone&&!verifiedPhone)$('#loyaltyPhone').value=last.phone;
-  $('#orderStatus').innerHTML='';toast('Last takeaway added — verify OTP to order')};}
+  if(last.email&&!verifiedEmail)$('#customerEmail').value=last.email;
+  $('#orderStatus').innerHTML='';toast('Last takeaway added — verify email OTP to order')};}
 function loyaltyAfterText(l){if(!l)return'';
  const bits=[];
  if(l.redeemed==='free')bits.push('🎁 Free dish redeemed — new loyalty cycle started.');
@@ -230,15 +267,15 @@ async function submitOrder(extra={}){if(submitting)throw new Error('Your order i
  submitting=true;['placeOrder','payUpi','payCard'].forEach(id=>{const b=document.getElementById(id);if(b)b.disabled=true});
  try{const sel=$('#tableSelect');const sub=cartSubtotal();
  const payload={items:cart,order_type:orderType,
-  customer_name:orderType==='takeaway'?$('#takeawayName').value.trim():$('#customerName').value.trim(),
-  customer_phone:verifiedPhone,otp_verified:true,loyalty_redeem:loyaltyRedeem,
+  customer_name:customerName(),customer_phone:verifiedPhone,customer_email:verifiedEmail,
+  otp_verified:true,verification_token:verificationToken,loyalty_redeem:loyaltyRedeem,
   table_name:orderType==='takeaway'?'Takeaway':sel.value,
   table_token:orderType==='takeaway'?'':(sel.selectedOptions[0]?.dataset.token||''),...extra};
  const o=await api('/api/orders',{method:'POST',body:JSON.stringify(payload)});
  let loyalty=o.loyalty||null;
  if(!loyalty&&verifiedPhone)loyalty=applyLocalOrder(verifiedPhone,sub,loyaltyRedeem);
  if(orderType==='takeaway'){try{localStorage.setItem('lastTakeaway',JSON.stringify({
-  items:cart.filter(l=>!l.loyalty_free),name:payload.customer_name,phone:verifiedPhone,savedAt:Date.now()}))}catch{}}
+  items:cart.filter(l=>!l.loyalty_free),name:payload.customer_name,phone:verifiedPhone,email:verifiedEmail,savedAt:Date.now()}))}catch{}}
  cart=[];loyaltyRedeem='';if(loyalty)loyaltyStatus={...loyaltyStatus,...loyalty};
  saveCart();showOrder({...payload,...o},loyalty);
  $('#paymentStep').classList.add('hidden');$('#placeOrder').classList.remove('hidden');
@@ -247,9 +284,10 @@ async function submitOrder(extra={}){if(submitting)throw new Error('Your order i
 function validateCheckout(){
  if(!cart.length){toast('Your cart is empty');return false}
  if(orderType==='dine_in'&&!$('#tableSelect').value){toast('Please select your table');return false}
- if(orderType==='takeaway'&&!$('#takeawayName').value.trim()){toast('Please enter your name');$('#takeawayName').focus();return false}
- if(!verifiedPhone){toast('Verify your mobile number with OTP to order');
-  $('#loyaltyPhone').focus();$('#loyaltyBox').scrollIntoView({behavior:'smooth',block:'center'});return false}
+ const id=validIdentity(false);if(!id){$('#loyaltyBox').scrollIntoView({behavior:'smooth',block:'center'});return false}
+ if(!verifiedPhone||!verifiedEmail||id.phone!==verifiedPhone||id.email!==verifiedEmail){
+  toast('Verify your email OTP to order');
+  $('#loyaltyBox').scrollIntoView({behavior:'smooth',block:'center'});return false}
  if(cart.some(l=>l.loyalty_free)&&loyaltyRedeem!=='free'){toast('Free dish reward is not active');return false}
  if(loyaltyRedeem==='free'&&!loyaltyStatus?.free_reward_available){toast('Free dish is not unlocked for this number');return false}
  if(loyaltyRedeem==='mid'&&!loyaltyStatus?.mid_reward_available){toast('10% off reward is not available for this number');return false}
@@ -296,7 +334,7 @@ function renderAdmin(){const b=$('#adminBody');if(adminData.error)b.innerHTML=`<
  if(adminTab==='Orders'){b.innerHTML=`<div class="panel"><h3>Live Orders</h3><button onclick="showAdmin()">Refresh</button>${(adminData.orders||[]).map(o=>{const isTake=o.order_type==='takeaway'||o.pickup_code;
   return `<div class="listrow"><div><strong>#${o.id} · ${isTake?'🥡 Takeaway':'🍽 Dine-in · '+esc(o.table_name||'')}</strong> ${money(o.total)}
   ${isTake?`<br><span class="order-badge">${esc(o.pickup_code||'Takeaway')}</span> <span class="order-badge paid">Paid online${o.payment_status==='paid_demo'?' (demo)':''}</span>`:''}
-  <br><small class="muted">${esc(o.customer_name||'')}${o.customer_phone?' · '+esc(o.customer_phone):''}${o.pickup_time?' · Pickup '+new Date(o.pickup_time).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}):''}</small>
+  <br><small class="muted">${esc(o.customer_name||'')}${o.customer_phone?' · '+esc(o.customer_phone):''}${o.customer_email?' · '+esc(o.customer_email):''}${o.pickup_time?' · Pickup '+new Date(o.pickup_time).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}):''}</small>
   ${o.loyalty_note?`<br><small class="muted">⭐ ${esc(o.loyalty_note)}</small>`:''}
   <br><small class="muted">${(o.order_items||[]).map(i=>`${i.qty}× ${esc(i.dish_name)}`).join(', ')}</small></div>
   <select onchange="setStatus(${o.id},this.value)">${(isTake?['pending','accepted','preparing','ready','completed','cancelled']:['pending','accepted','preparing','served','cancelled']).map(st=>`<option ${o.status===st?'selected':''}>${st}</option>`).join('')}</select></div>`}).join('')||'<p class="muted">No orders yet.</p>'}</div>`}
@@ -309,10 +347,10 @@ function renderAdmin(){const b=$('#adminBody');if(adminData.error)b.innerHTML=`<
   <button class="primary">Save loyalty settings</button>
   <button type="button" onclick="resetLoyaltyDemo()">Reset demo customers</button></form>
   <p class="muted">Demo numbers: 9000000004 (4 visits, 10% off ready) · 9000000007 (7 visits) · 9000000009 (9 visits, free dish unlocked)${fd?` · Current free dish: <strong>${esc(fd.name)}</strong>`:''}</p></div>
-  <div class="panel"><h3>Loyalty customers (${(adminData.loyalty||[]).length})</h3>${(adminData.loyalty||[]).map(c=>`<div class="listrow"><div><strong>${esc(c.phone)}</strong>${c.customer_name?' · '+esc(c.customer_name):''}
+  <div class="panel"><h3>Loyalty customers (${(adminData.loyalty||[]).length})</h3>${(adminData.loyalty||[]).map(c=>`<div class="listrow"><div><strong>${esc(c.customer_name||'Customer')}</strong> · ${esc(c.phone)}${c.customer_email?'<br><small class="muted">'+esc(c.customer_email)+'</small>':''}
   <br><small class="muted">${c.visits} of 9 visits · last visit ${esc(c.last_visit_on||'—')} · cycle from ${esc(c.cycle_started_on||'—')}</small>
   <br>${c.free_reward_available?'<span class="order-badge paid">🎁 Free dish ready</span>':''}${c.mid_reward_available?'<span class="order-badge">🏷 10% off ready</span>':''}</div>
-  <button onclick="delLoyalty('${esc(c.phone)}')">Remove</button></div>`).join('')||'<p class="muted">No loyalty customers yet. They appear after their first order with a verified number.</p>'}</div>`;
+  <button onclick="delLoyalty('${esc(c.phone)}')">Remove</button></div>`).join('')||'<p class="muted">No loyalty customers yet. They appear after their first order with a verified email OTP.</p>'}</div>`;
   $('#loyaltySettingsForm').onsubmit=async e=>{e.preventDefault();try{await adminAction('loyaltySettings',{data:Object.fromEntries(new FormData(e.target))});toast('Loyalty settings saved')}catch(err){toast(err.message)}}}
 
  if(adminTab==='Analytics'){const a=adminData.analytics||{};b.innerHTML=`<div class="stats"><div class="stat"><small>Orders</small><strong>${a.orders||0}</strong></div><div class="stat"><small>Revenue</small><strong>${money(a.revenue||0)}</strong></div><div class="stat"><small>Pending</small><strong>${a.pending||0}</strong></div><div class="stat"><small>Dishes</small><strong>${state.dishes.length}</strong></div></div>`}
