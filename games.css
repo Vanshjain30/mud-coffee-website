@@ -318,3 +318,15 @@ canvas.g-draw{background:#fff;border:2px solid #e8d2ba;height:320px}
 .g-pawn.movable::after{inset:auto;left:50%;top:89.583%;width:112%;aspect-ratio:1.45;transform:translate(-50%,-50%);border:2.5px solid #16233f;border-radius:50%;background:transparent;box-shadow:none;z-index:-1}
 .g-reveal{text-align:center;border:2px solid #2f9e44;background:#ebfbee}
 .g-reveal .g-big{color:#1e6b2e}
+
+/* Compact premium v2 lobby */
+.g-wrap{padding:12px 12px 70px}
+.g-head h2{font-size:19px}.g-head small{font-size:12px}
+.g-btn{padding:8px 14px;font-size:13.5px;min-height:40px}
+.g-tabs{gap:7px;margin:8px 0}.g-tabs button{padding:10px 4px;border-radius:12px;font-size:13px;min-height:44px}
+.g-card{border-radius:16px;padding:12px;margin:9px 0}
+.g-grid{gap:8px}
+.g-game{border-radius:14px;padding:12px;min-height:96px}
+.g-game b{font-size:15px;margin:4px 0 3px}.g-game span{font-size:12px}
+.g-ico{font-size:22px}
+.g-note{font-size:12px}

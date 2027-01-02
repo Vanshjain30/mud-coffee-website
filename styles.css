@@ -416,3 +416,129 @@ body{overscroll-behavior-y:none}
  .loyalty-box{padding:12px}
  button:disabled{opacity:.55}
 }
+
+/* ===== Compact premium v2 (2027-01-02): refined scale, same functionality ===== */
+:root{--radius:14px}
+body{font-size:15px;line-height:1.45}
+button{padding:8px 12px;border-radius:10px;font-size:14px}
+.primary,.goldbtn{padding:10px 18px;font-size:14px;box-shadow:0 6px 18px #c9972f30}
+.big{padding:12px;margin-top:10px;border-radius:12px;font-size:15px;min-height:46px}
+.topbar{padding:8px 18px;gap:10px}
+.logo{width:38px;height:38px;flex-basis:38px;font-size:18px}
+.brand div{font-size:16px}.brand small{font-size:9.5px}
+.mainnav{padding:3px}.mainnav a{font-size:13px;padding:6px 14px}
+.hero{padding:38px 28px 30px;min-height:0}
+h1{font-size:clamp(38px,5vw,60px);line-height:1.05}
+.sub{font-size:15px;margin:14px 0 20px;line-height:1.55}
+.hero-stats{margin-top:24px;font-size:12.5px;gap:20px}
+.menushell{gap:14px;padding:0 18px}
+.sidebar,.menucol,.featured{border-radius:18px;padding:15px;box-shadow:0 10px 28px #8a641c14}
+.searchbox input{padding:9px 0;font-size:14px}
+.cats button{padding:8px 11px;font-size:13.5px;border-radius:10px}
+.menuhead h2{font-size:22px}.menuhead h2 span{width:40px}
+.catTitle{font-size:18px;margin:20px 0 2px}
+.catCount{font-size:11.5px;margin:0 0 10px}
+.grid{grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:11px}
+.card{border-radius:14px;box-shadow:0 8px 20px #8a641c12}
+.cardbody{padding:10px 11px 12px}
+.card h3{font-size:14px;line-height:1.3}
+.price{font-size:14px}
+.desc{font-size:12px}
+.badge{font-size:8.5px;padding:3px 6px}
+.heartbtn{width:28px;height:28px;font-size:15px;top:7px;right:7px}
+.addbtn{width:32px;height:32px;right:9px;bottom:9px;font-size:18px}
+.view3d{margin-top:8px;padding:6px 11px;font-size:11.5px}
+.featured h3{font-size:19px;margin:12px 0 4px}
+.story{margin-top:30px;padding:28px 24px;border-radius:20px}
+.story h2{font-size:25px}.story p{font-size:14.5px;line-height:1.6}
+footer{padding:22px 16px 26px;font-size:13px;line-height:1.7}
+.sticky-cart{padding:5px 5px 5px 16px;font-size:13.5px;bottom:calc(12px + env(safe-area-inset-bottom));box-shadow:0 12px 30px #8a641c2b}
+.sticky-cart strong{padding:10px 16px;font-size:13.5px;white-space:nowrap}
+.sheetcard{border-radius:20px 20px 0 0;max-width:640px;max-height:94dvh;padding:18px}
+@media(min-width:760px){.sheetcard{border-radius:20px}}
+.close{width:32px;height:32px;right:12px;top:10px;font-size:17px}
+.sheetcard h2{font-size:20px;margin:2px 40px 10px 0;font-family:Fraunces,serif;color:#2f2113}
+.dish-title{font-size:23px;margin:12px 0 3px}
+.tiles{gap:8px;margin:10px 0}.tile{padding:9px 10px;border-radius:12px;font-size:13px}
+model-viewer{height:340px;border-radius:16px}
+.totalrow{font-size:16px;margin:12px 0}
+.cartline{padding:9px 0;font-size:14px;gap:8px}
+.cartline .muted{font-size:12px}
+.qty button{padding:4px 10px;min-width:32px;min-height:32px}
+input,select,textarea{padding:10px 12px;margin-top:4px;border-radius:10px;font-size:15px;min-height:42px}
+label{margin:9px 0;font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#8a7554}
+label input,label select,label textarea{text-transform:none;letter-spacing:normal;font-weight:600;color:var(--cream)}
+.order-type{gap:8px;margin:12px 0 4px}
+.order-type button{padding:9px 8px;border-radius:12px;font-size:13.5px;min-height:52px}
+.order-type button small{font-size:11px;margin-top:2px}
+.loyalty-box{margin:12px 0 4px;border-width:1px;border-radius:14px;padding:12px}
+.loyalty-head strong{font-size:13.5px}
+.loyalty-head small{font-size:11.5px;margin:2px 0 6px}
+.loyalty-box label{margin-top:8px}
+.pay-note{padding:8px 10px;font-size:12px;line-height:1.5;border-radius:10px;margin:8px 0}
+.otp-btn{padding:9px 16px;font-size:13.5px;margin-top:6px;min-height:40px}
+.otp-row{gap:8px}.otp-row input{font-size:16px;letter-spacing:.2em}
+.verified-note{font-size:13px;margin:8px 0 0}
+.loyalty-progress{margin-top:10px;font-size:13px}
+.dots{gap:5px;margin:8px 0}.dots .dot{width:24px;height:24px;font-size:11px;border-width:1.5px}
+.reward-btn{margin-top:9px;padding:10px;border-radius:11px;font-size:13.5px}
+.summaryrow{padding:4px 2px;font-size:13.5px}
+.reorder{padding:10px 12px;border-radius:12px;margin:10px 0;font-size:13.5px}
+.pickup-code{font-size:32px}
+#toast{bottom:calc(76px + env(safe-area-inset-bottom));padding:9px 15px;border-radius:12px;font-size:13px;font-weight:700;max-width:min(340px,calc(100% - 36px));width:max-content;line-height:1.4;box-shadow:0 10px 26px #2f211333}
+.admin{padding:18px 16px 56px}.adminhead h2{font-size:23px}
+.panel,.sharecard{border-radius:16px;padding:14px}
+.stat strong{font-size:23px}
+@media(max-width:640px){
+ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))!important;font-size:14.5px}
+ .topbar{padding:7px 12px}
+ .logo{width:34px;height:34px;flex-basis:34px}
+ .brand div{font-size:14px}
+ .carttop,.hambtn{width:38px;height:38px}
+ .hero{margin:10px 12px 0;padding:18px 16px 14px;border-radius:18px}
+ h1{font-size:27px;max-width:74%}
+ .sub{font-size:12px;margin:8px 0 12px;max-width:66%}
+ .hero-cta .goldbtn{padding:9px 15px;font-size:13px}
+ .hero-stats{margin-top:13px;padding:8px 4px;border-radius:12px}
+ .hero-stats span{font-size:10px}
+ .menushell{padding:10px 12px 0}
+ .searchbox{padding:0 13px}
+ .searchbox input{padding:10px 0;font-size:16px}
+ .filterbtn{width:42px;height:42px;flex-basis:42px;font-size:17px}
+ .cats{margin-top:9px}
+ .cats button{padding:7px 13px;font-size:12.5px;min-height:36px}
+ .menuhead{margin-top:4px}.menuhead h2{font-size:18px}
+ .catTitle{font-size:15.5px;margin:16px 0 8px}
+ .grid{gap:9px}
+ .card{border-radius:13px}
+ .cardbody{padding:8px 9px 10px}
+ .card h3{font-size:12.5px;min-height:32px}
+ .price{font-size:13px;padding-right:34px}
+ .addbtn{width:30px;height:30px;right:7px;bottom:7px}
+ .ar-banner{margin:16px 12px 0;padding:10px;gap:11px;border-radius:16px}
+ .ar-banner img{width:64px;height:64px;flex-basis:64px;border-radius:11px}
+ .ar-copy strong{font-size:16px}
+ .ar-copy span{font-size:11.5px}
+ .ar-copy .goldbtn{padding:7px 13px;font-size:12px;margin-top:2px}
+ .story{margin:22px 12px 0;padding:20px 16px;border-radius:16px}
+ .story h2{font-size:21px}.story p{font-size:13px}
+ footer{padding:20px 14px 8px;font-size:12px}
+ .bottomnav{left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));border-radius:18px;padding:5px 4px}
+ .bottomnav button{font-size:9.5px;padding:4px 2px;gap:1px}
+ .bottomnav button span{font-size:17px}
+ .bottomnav .bn-play{flex-basis:62px}
+ .bottomnav .bn-play span{width:44px;height:44px;font-size:21px;margin-top:-18px}
+ .bottomnav .bn-play small{font-size:9.5px}
+ .sticky-cart{bottom:calc(70px + env(safe-area-inset-bottom));width:calc(100% - 20px);max-width:calc(100% - 20px);padding-left:14px;font-size:13px}
+ .sticky-cart strong{padding:9px 14px;font-size:13px}
+ #toast{bottom:calc(128px + env(safe-area-inset-bottom))}
+ .sheetcard{padding:16px 15px calc(16px + env(safe-area-inset-bottom))}
+ .sheetcard h2{font-size:19px}
+ #cartDrawer input,#cartDrawer select{font-size:16px}
+ .order-type button{padding:8px 6px;font-size:13px;min-height:48px}
+ .loyalty-box{padding:11px}
+ .dots .dot{width:23px;height:23px}
+ model-viewer{height:280px}
+ .admin{padding:14px 12px 48px}
+}
+@media(max-width:640px){.offer{font-size:11.5px;max-width:88%;line-height:1.45;margin-top:12px}}
