@@ -330,3 +330,26 @@ canvas.g-draw{background:#fff;border:2px solid #e8d2ba;height:320px}
 .g-game b{font-size:15px;margin:4px 0 3px}.g-game span{font-size:12px}
 .g-ico{font-size:22px}
 .g-note{font-size:12px}
+
+/* ===== Premium palette v3 lobby: ivory + espresso + antique gold (game boards untouched) ===== */
+#gamesOverlay{background:#faf7f1;color:#271a10}
+.g-head{background:#faf7f1}
+.g-head h2{font-family:Fraunces,serif;font-weight:600;color:#271a10;letter-spacing:.01em}
+.g-head small{color:#8a7965}
+.g-btn{background:#fff;color:#271a10;border:1px solid rgba(39,26,16,.12);font-weight:700}
+.g-btn.primary{background:#271a10;color:#faf3e6;border-color:#271a10}
+.g-btn.dark{background:#271a10;color:#faf3e6;border-color:#271a10}
+.g-tabs button{border:1px solid rgba(39,26,16,.12);background:#fff;color:#5d4c3a;font-weight:700}
+.g-tabs button.on{background:#271a10;color:#faf3e6;border-color:#271a10}
+.g-card{background:#fff;border:1px solid rgba(39,26,16,.10);box-shadow:0 1px 2px rgba(39,26,16,.05),0 14px 30px -18px rgba(39,26,16,.28)}
+.g-game{background:#fff;border:1px solid rgba(39,26,16,.10);box-shadow:0 1px 2px rgba(39,26,16,.05),0 12px 26px -18px rgba(39,26,16,.28)}
+.g-game:hover{border-color:rgba(179,134,44,.5)}
+.g-game b{color:#271a10}
+.g-game span{color:#8a7965}
+.g-room input,.g-input{border:1px solid #e2d7c4;background:#fff;color:#271a10}
+.g-room input:focus,.g-input:focus{outline:none;border-color:rgba(179,134,44,.75);box-shadow:0 0 0 3px rgba(179,134,44,.15)}
+.g-code{background:#f7f1e5;color:#271a10;border:1px solid #e9dec9}
+.g-note{color:#8a7965}
+.g-pill{background:#f7f1e5;color:#5d4c3a;border:1px solid #e9dec9}
+.g-pill.on{background:#271a10;color:#faf3e6;border-color:#271a10}
+.g-msg{color:#271a10}

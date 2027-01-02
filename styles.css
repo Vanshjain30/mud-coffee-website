@@ -542,3 +542,195 @@ label input,label select,label textarea{text-transform:none;letter-spacing:norma
  .admin{padding:14px 12px 48px}
 }
 @media(max-width:640px){.offer{font-size:11.5px;max-width:88%;line-height:1.45;margin-top:12px}}
+
+/* ===== Premium palette v3 (2027-01-02): ivory + espresso + antique gold, sparingly =====
+   Less colour, more contrast — like an expensive hotel menu. Sizes stay compact (v2). */
+:root{
+ --bg:#faf7f1;--panel:#ffffff;--panel2:#ffffff;
+ --ink:#271a10;--cream:#271a10;--muted:#8a7965;--soft:#5d4c3a;
+ --gold:#b3862c;--gold2:#c9a24b;--goldink:#8f6a1f;
+ --line:rgba(39,26,16,.10);--line2:rgba(39,26,16,.09);
+ --dishbg:#f4efe5;
+ --shadow:0 1px 2px rgba(39,26,16,.05),0 14px 30px -18px rgba(39,26,16,.28);
+}
+body{background:var(--bg);color:var(--ink)}
+a{color:var(--goldink)}
+button{background:#fff;color:var(--ink);border-color:var(--line);font-weight:600}
+button:hover{border-color:rgba(179,134,44,.55)}
+/* Primary CTA: deep espresso, ivory text. Gold is an accent, not the button. */
+.primary,.goldbtn{background:var(--ink);color:#faf3e6;border:0;font-weight:700;letter-spacing:.015em;box-shadow:0 10px 22px -10px rgba(39,26,16,.55)}
+.primary:hover,.goldbtn:hover{filter:none;background:#37241a}
+.big{letter-spacing:.02em}
+/* Top bar */
+.topbar{background:rgba(250,247,241,.88);border-bottom:1px solid var(--line)}
+.logo{background:#fff;color:var(--goldink);border:1px solid var(--line);box-shadow:var(--shadow)}
+.brand div{color:var(--ink);letter-spacing:.18em}
+.brand small{color:var(--muted);letter-spacing:.14em}
+.mainnav{background:rgba(255,255,255,.7);border-color:var(--line)}
+.mainnav a{color:var(--soft)}
+.mainnav a.active{background:#fff;color:var(--ink);box-shadow:var(--shadow),inset 0 -2px 0 var(--gold)}
+.playbtn{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:700;box-shadow:none}
+.playbtn:hover{border-color:rgba(179,134,44,.6)}
+.tableselect{background:#fff;border-color:var(--line)}
+.tableselect select{color:var(--ink)}
+.carttop{background:var(--ink);color:#faf3e6;border:0;font-weight:700}
+.cbadge{background:#b3402e;border-color:var(--bg)}
+/* Hero */
+.hero{background:linear-gradient(90deg,rgba(250,247,241,.97) 0%,rgba(250,247,241,.9) 40%,rgba(250,247,241,.45) 64%,rgba(250,247,241,.08) 84%),url('/assets/hero-coffee.jpg') center right/cover no-repeat;border:1px solid var(--line);box-shadow:var(--shadow)}
+.hero-glow{display:none}
+.eyebrow{color:var(--goldink);letter-spacing:.3em}
+.eyebrow span{background:var(--gold)}
+h1{color:var(--ink);font-weight:600;letter-spacing:-.01em}
+h1 em{font-style:italic;background:none;-webkit-background-clip:initial;background-clip:initial;color:var(--goldink)}
+.sub{color:var(--soft)}
+.watchbtn{color:var(--ink)}
+.watchbtn span{border:1px solid var(--line);color:var(--ink);background:#fff}
+.hero-stats{color:var(--soft)}
+.offer{color:var(--goldink)}
+.hero-script{color:#fff8ec}
+/* Menu shell */
+.sidebar,.menucol,.featured{background:#fff;border:1px solid var(--line);box-shadow:var(--shadow)}
+.side-brand{color:var(--goldink)}
+.side-brand span{color:var(--ink)}
+.searchbox{background:#fff;border-color:var(--line)}
+.searchbox span{color:var(--muted)}
+.searchbox input{color:var(--ink)}
+.searchbox input::placeholder{color:#b3a28a}
+.searchbox:focus-within{border-color:rgba(179,134,44,.65);box-shadow:0 0 0 3px rgba(179,134,44,.14)}
+.cats button{color:var(--soft)}
+.cats button:hover{color:var(--ink)}
+.cats button.active{background:#f6f0e4;color:var(--ink);box-shadow:inset 2px 0 0 var(--gold)}
+.vegtoggle{border-color:var(--line);color:var(--soft)}
+.vegtoggle i{background:#ddd0ba}
+.side-note{border-color:var(--line);color:var(--ink);background:#fbf7ef}
+.menuhead h2{color:var(--ink);font-weight:600}
+.menuhead h2 span{background:var(--gold)}
+.pill{border-color:var(--line);color:var(--muted);background:#fff}
+.pill.active{background:var(--ink);color:#faf3e6;border-color:var(--ink)}
+.catTitle{color:var(--ink);font-weight:600;letter-spacing:.01em}
+.catCount{color:var(--muted)}
+/* Dish cards */
+.card{background:#fff;border:1px solid var(--line);box-shadow:var(--shadow)}
+.card:hover{transform:translateY(-2px);border-color:rgba(179,134,44,.45)}
+.thumbwrap,.thumbwrap img,.thumb-fallback{background:var(--dishbg)}
+.thumb-fallback{background:radial-gradient(circle at 50% 40%,#fffdf8,#efe6d4)}
+.badge{background:rgba(255,255,255,.94);color:var(--goldink);border:1px solid rgba(179,134,44,.55);letter-spacing:.09em}
+.badge.best{background:var(--ink);color:#f3e5c3;border-color:var(--ink)}
+.heartbtn{background:rgba(255,255,255,.94);color:var(--soft);border:1px solid var(--line)}
+.heartbtn.fav{color:#b3402e;border-color:rgba(179,64,46,.4)}
+.card h3{color:var(--ink);font-weight:700}
+.price{color:var(--ink);font-weight:800;letter-spacing:.01em}
+.portion{color:var(--goldink)}
+.desc{color:var(--muted)}
+.nutrition{color:#b3a28a}
+.tag{color:var(--muted);border-color:var(--line)}
+.addbtn{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:0 4px 12px -4px rgba(39,26,16,.25);font-weight:600}
+.addbtn:hover{border-color:var(--gold);color:var(--goldink)}
+.qtybar{background:var(--ink);color:#faf3e6;box-shadow:0 8px 18px -8px rgba(39,26,16,.6)}
+.qtybar button{color:#faf3e6}
+.view3d{background:#fff;color:var(--goldink);border-color:rgba(179,134,44,.45);font-weight:700}
+.empty{border-color:var(--line);color:var(--muted);background:#fff}
+.skel{background:linear-gradient(100deg,#f1eadd 40%,#fffdf8 50%,#f1eadd 60%);background-size:200% 100%}
+/* Featured / AR / story / footer */
+.featured-head{color:var(--ink);letter-spacing:.04em}
+.featured-stage{background:var(--dishbg);border-color:var(--line)}
+.featured-stage img{background:var(--dishbg)}
+.featured h3{color:var(--ink);font-weight:600}
+.featured-note{color:var(--muted)}
+.ar-banner{background:#fff;border:1px solid var(--line);box-shadow:var(--shadow)}
+.ar-banner img{background:var(--dishbg)}
+.ar-copy strong{color:var(--ink);font-weight:600}
+.ar-copy span{color:var(--muted)}
+.story{background:#fff;border:1px solid var(--line);box-shadow:var(--shadow)}
+.story h2{color:var(--ink);font-weight:600}
+.story p{color:var(--soft)}
+footer{color:var(--muted)}
+footer strong{color:var(--ink);letter-spacing:.18em;font-weight:700}
+/* Floating checkout bar: espresso bar, gold CTA inside */
+.sticky-cart{background:var(--ink);border:1px solid var(--ink);color:#f5ecdc;box-shadow:0 18px 36px -14px rgba(39,26,16,.65)}
+.sticky-cart strong{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#2a1c07;font-weight:800}
+/* Sheets / cart */
+.sheet{background:rgba(32,21,13,.48);backdrop-filter:blur(3px)}
+.sheetcard{background:#fff;border:1px solid var(--line);color:var(--ink);box-shadow:0 30px 60px -20px rgba(39,26,16,.45)}
+.sheetcard h2{color:var(--ink);font-weight:600}
+.close{background:#f6f0e4;color:var(--ink);border:1px solid var(--line)}
+.sheet img.heroimg{background:var(--dishbg)}
+.dish-title{color:var(--ink);font-weight:600}
+.tile{background:#fbf7ef;border:1px solid var(--line)}
+.tile small{color:var(--muted)}
+.tile strong{color:var(--ink)}
+model-viewer{background:radial-gradient(circle at 50% 68%,#fffdf8,#f4efe5 74%);border-color:var(--line)}
+.model-loading{color:var(--goldink)}
+.spinner{border-color:rgba(179,134,44,.22);border-top-color:var(--gold)}
+.totalrow{color:var(--ink)}
+.cartline{border-bottom:1px solid var(--line)}
+.qty button{border-color:var(--line);background:#fff;color:var(--ink)}
+input,select,textarea{background:#fff;color:var(--ink);border:1px solid #e2d7c4}
+input::placeholder,textarea::placeholder{color:#b3a28a}
+input:focus,select:focus,textarea:focus{border-color:rgba(179,134,44,.75);box-shadow:0 0 0 3px rgba(179,134,44,.15)}
+label{color:var(--muted)}
+label input,label select,label textarea{color:var(--ink)}
+/* Order type / loyalty / OTP */
+.order-type button{border:1px solid var(--line);background:#fff;color:var(--soft);font-weight:700}
+.order-type button small{color:var(--muted)}
+.order-type button.active{border-color:var(--ink);background:#fbf7ef;color:var(--ink);box-shadow:var(--shadow)}
+.pay-note{background:#f7f1e5;border:1px solid #e9dec9;color:var(--soft)}
+.pay-alt{border:1px solid var(--line);background:#fff;color:var(--ink);font-weight:700}
+.pay-back{color:var(--muted)}
+.reorder{background:#fbf7ef;border:1px solid var(--line);color:var(--ink)}
+.reorder button{background:var(--ink);color:#faf3e6;font-weight:700}
+.pickup-code{color:var(--ink)}
+.status-steps .step{color:var(--muted)}
+.status-steps .step i{border-color:var(--line);background:#fff;color:var(--muted)}
+.status-steps .step.done{color:#3d7a2e}
+.status-steps .step.now{color:var(--goldink)}
+.status-steps .step.now i{border-color:var(--gold);background:#fbf3df;box-shadow:0 0 0 4px rgba(179,134,44,.14)}
+.order-badge{background:#f7f1e5;border-color:#e9dec9;color:var(--goldink)}
+.loyalty-box{border:1px solid #e9dec9;background:#fbf7ef}
+.loyalty-head strong{color:var(--ink)}
+.loyalty-head small{color:var(--muted)}
+.otp-btn{background:var(--ink);color:#faf3e6;font-weight:700;box-shadow:0 8px 18px -8px rgba(39,26,16,.55)}
+.verified-note{color:#2e5c22}
+.loyalty-progress{color:var(--ink)}
+.dots .dot{border-color:#ddd0ba;background:#fff;color:var(--muted)}
+.dots .dot.filled{border-color:var(--ink);background:var(--ink);color:#f3e5c3}
+.dots .dot.mid-dot{border-color:rgba(179,134,44,.7)}
+.reward-btn{border:1px solid rgba(179,134,44,.6);background:#fff;color:var(--goldink);font-weight:800}
+.reward-btn.on{background:#eef6e6;border-color:#7fbf6a;color:#2e5c22}
+.loyalty-after{background:#f7f1e5;border-color:#e9dec9;color:var(--ink)}
+/* Toast: espresso pill */
+#toast{background:var(--ink);color:#faf3e6;box-shadow:0 14px 30px -12px rgba(39,26,16,.6)}
+/* Admin */
+.adminhead h2{color:var(--ink);font-weight:600}
+.sharecard{background:#fbf7ef;border:1px solid var(--line)}
+.admintabs button{background:#fff;border-color:var(--line);color:var(--soft)}
+.admintabs button.active{background:var(--ink);color:#faf3e6;border-color:var(--ink)}
+.panel{background:#fff;border:1px solid var(--line);box-shadow:var(--shadow)}
+.panel h3{color:var(--ink)}
+.listrow{border-bottom:1px solid var(--line)}
+.stat{background:#fff;border:1px solid var(--line);box-shadow:var(--shadow)}
+.stat strong{color:var(--ink)}
+.guidance{background:#fbf7ef;border:1px solid var(--line);color:var(--soft)}
+.navlist a,.navlist>button{border-color:var(--line);color:var(--ink);background:#fff}
+#mobilePlay{background:var(--ink);color:#faf3e6;border:0}
+@media(max-width:640px){
+ .hero{background:linear-gradient(90deg,rgba(250,247,241,.97) 0%,rgba(250,247,241,.9) 54%,rgba(250,247,241,.35) 86%),url('/assets/hero-coffee.jpg') 82% center/cover no-repeat;border-color:var(--line);box-shadow:var(--shadow)}
+ .hero-stats{background:rgba(255,255,255,.92);border:1px solid var(--line);box-shadow:var(--shadow)}
+ .hero-stats span+span{border-left:1px solid var(--line)}
+ .carttop,.hambtn{background:#fff;border:1px solid var(--line);color:var(--ink)}
+ .searchbox{border-color:var(--line);box-shadow:var(--shadow)}
+ .filterbtn{background:#fff;border:1px solid var(--line);color:var(--ink)}
+ .filterbtn.active{background:var(--ink);color:#faf3e6;border-color:var(--ink)}
+ .cats button{border:1px solid var(--line);background:#fff;color:var(--soft)}
+ .cats button.active{background:var(--ink);color:#faf3e6;border-color:var(--ink);box-shadow:0 8px 18px -8px rgba(39,26,16,.55)}
+ .bottomnav{background:rgba(255,255,255,.94);border:1px solid var(--line);box-shadow:0 18px 36px -16px rgba(39,26,16,.45)}
+ .bottomnav button{color:var(--muted)}
+ .bottomnav button span{color:var(--soft)}
+ .bottomnav button:active{color:var(--ink)}
+ .bottomnav .bn-play{color:var(--ink)}
+ .bottomnav .bn-play span{background:var(--ink);border:2px solid #fff;box-shadow:0 0 0 1.5px rgba(179,134,44,.65),0 12px 22px -8px rgba(39,26,16,.6)}
+}
+@media(max-width:640px){
+ .sidebar,.menucol{background:transparent;border:0;box-shadow:none;padding:0}
+ .offer{color:#7c5c1c;text-shadow:0 1px 0 rgba(250,247,241,.75)}
+}
