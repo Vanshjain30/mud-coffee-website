@@ -44,8 +44,7 @@ function hub(){
  <div class="g-tabs">${[['solo','🧍 Solo vs AI'],['friends','👯 Friends'],['table','🏆 Table vs Table']].map(([m,l])=>`<button data-mode="${m}" class="${mode===m?'on':''}">${l}</button>`).join('')}</div>
  ${mode!=='solo'?`<div id="gSync"><div class="g-card"><b>📡 Loading multi-phone sync…</b><p class="g-note">Share the room code — friends join from their own phones, everything syncs live.</p></div></div>`:''}
  <div class="g-grid">${list.map(([id,t,s])=>`<button class="g-game" data-game="${id}"><span class="g-ico">${ICON[id]}</span><b>${t}</b><span>${s}</span></button>`).join('')}</div>
- ${mode==='table'?leaderHtml():''}
- <p class="g-note">🏆 Winner coupon is a demo code in v1 — café owner confirms it at billing.</p></div>`;
+ ${mode==='table'?leaderHtml():''}</div>`;
  $('#gClose').onclick=close;
  $$('#gamesOverlay [data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;hub()});
  $$('#gamesOverlay [data-game]').forEach(b=>b.onclick=()=>{if(mode==='solo')start(b.dataset.game);else if(window.MudSync)window.MudSync.startGame(b.dataset.game);else loadSync(()=>window.MudSync&&window.MudSync.startGame(b.dataset.game))});
@@ -59,8 +58,7 @@ function leaderHtml(){const d=leaderData(),rows=Object.entries(d).sort((a,b)=>b[
  return `<div class="g-card"><b>🏆 Table Leaderboard</b>${rows.length?`<table class="g-leader"><tr><th>Table</th><th>Points</th></tr>${rows.map(([n,p])=>`<tr><td>${esc(n)}</td><td><b>${p}</b></td></tr>`).join('')}</table>`:'<p class="g-note">No points yet — win a table game to start.</p>'}</div>`}
 function winHtml(winner,detail){
  if(mode==='table')addScore(winner,100);
- const code='MUD-'+Math.random().toString(36).slice(2,7).toUpperCase();
- return `<div class="g-card" style="text-align:center"><div class="g-big">🏆 ${esc(winner)} wins!</div><p class="g-msg">${esc(detail||'')}</p><div class="g-coupon">🎁 Winner coupon<br>${code}<br><small style="font-size:13px">Show at billing — owner confirms free dessert / 10% off</small></div><div class="g-row" style="justify-content:center"><button class="g-btn primary" onclick="MudGames.hub()">Play again</button></div></div>`;
+ return `<div class="g-card" style="text-align:center"><div class="g-big">🏆 ${esc(winner)} wins!</div><p class="g-msg">${esc(detail||'')}</p><div class="g-row" style="justify-content:center"><button class="g-btn primary" onclick="MudGames.hub()">Play again</button></div></div>`;
 }
 function start(id){({ludo,fruit,uno,penalty,g2048,draw,tambola,tod,quiz}[id]||hub)()}
 

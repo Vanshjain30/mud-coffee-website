@@ -138,7 +138,7 @@ function createRoom(code){
  room=(code||Array.from({length:6},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[rnd(31)]).join('')).toUpperCase();
  stopFruit();priv={};leftGame=false;isHost=true;joined=true;hostOnline=true;lastSeq=-1;seenActions=new Set();
  HS={room,mode:mode(),hostId:me.id,players:[{id:me.id,name:me.name||'Host',table:me.table,online:true,score:0}],
-  game:null,g:null,leader:{},coupon:null,seq:0,msg:'Room ready — send the code/link to your friends'};
+  game:null,g:null,leader:{},seq:0,msg:'Room ready — send the code/link to your friends'};
  history.replaceState(null,'','#play='+room+'&mode='+mode());
  connect(()=>broadcast());renderHub();
 }
@@ -165,7 +165,7 @@ function renderHub(){
  if(state&&state.game&&!leftGame){renderGame();return}
  const playersHtml=state?`<div class="g-score">${state.players.map(p=>`<span class="g-pill ${p.online?'on':''}">${p.online?'🟢':'⚪'} ${esc(p.name)}${state.mode==='table'&&p.table?' · '+esc(p.table):''}${p.id===state.hostId?' 👑':''}${p.id===me.id?' (you)':''}</span>`).join('')}</div>`:'';
  const leader=state&&state.mode==='table'&&Object.keys(state.leader||{}).length?
-  `<div class="g-card"><b>🏆 Table Leaderboard (live)</b><table class="g-leader">${Object.entries(state.leader).sort((a,b)=>b[1]-a[1]).map(([n,p])=>`<tr><td>${esc(n)}</td><td><b>${p}</b></td></tr>`).join('')}</table>${state.coupon?`<div class="g-coupon">🎁 Winner coupon<br>${esc(state.coupon)}<br><small>Owner confirms at billing</small></div>`:''}</div>`:'';
+  `<div class="g-card"><b>🏆 Table Leaderboard (live)</b><table class="g-leader">${Object.entries(state.leader).sort((a,b)=>b[1]-a[1]).map(([n,p])=>`<tr><td>${esc(n)}</td><td><b>${p}</b></td></tr>`).join('')}</table></div>`:'';
  const keepName=$('#gMyName')?$('#gMyName').value:null,keepTable=$('#gMyTable')?$('#gMyTable').value:null,keepCode=$('#gJoinCode')?$('#gJoinCode').value:null,focusId=document.activeElement&&document.activeElement.id;
  host.innerHTML=`<div class="g-card">
   <b>${m==='friends'?'👯 Friends room — live on every phone':'🏆 Table battle — all tables live'}</b>
@@ -275,7 +275,7 @@ function beginGame(id){
  const need={ludo:2,uno:2,draw:2,quiz:2}[id]||1;
  if(ents.length+botEnts.length<need){alert('This game needs at least '+need+' '+(HS.mode==='table'?'tables':'players')+'. Turn Bots ON or share the invite link!');return}
  stopFruit();stopBots();
- HS.game=id;leftGame=false;HS.coupon=HS.mode==='table'?HS.coupon:null;
+ HS.game=id;leftGame=false;
  const playEnts=[...ents,...botEnts];
  const g={scores:playEnts.map(()=>0),winner:null,msg:'',awarded:false,
   entKeys:playEnts.map(e=>e.key),botEnts,names:playEnts.map(e=>e.label),
@@ -481,8 +481,7 @@ function unoBotTurn(){
 function endGame(){stopFruit();stopBots();if(isHost&&HS){HS.game=null;HS.g=null;HS.msg='Lobby — the host will choose the next game';broadcast()}else{leftGame=true;renderHub()}}
 function award(g,label){
  if(g.awarded)return;g.awarded=true;g.winner=label;
- if(HS.mode==='table'){HS.leader[label]=(HS.leader[label]||0)+100;
-  HS.coupon='MUD-'+Math.random().toString(36).slice(2,7).toUpperCase()}
+ if(HS.mode==='table'){HS.leader[label]=(HS.leader[label]||0)+100}
 }
 /* Draw & Guess round loop: draw -> reveal (word shown) -> next drawer, new word.
    Host advances after a short pause; clients also send drawNext as a backup. */
@@ -595,7 +594,7 @@ function shellSync(title,body){
 function winnerHtml(g){
  if(!g.winner)return'';
  return `<div class="g-card" style="text-align:center"><div class="g-big">🏆 ${esc(g.winner)} wins!</div>
- ${state.mode==='table'&&state.coupon?`<div class="g-coupon">🎁 Winner coupon<br>${esc(state.coupon)}<br><small>Owner confirms at billing</small></div>`:''}
+ 
  ${isHost?`<div class="g-row" style="justify-content:center"><button class="g-btn primary" id="gRematch">Rematch</button><button class="g-btn" id="gLobby">Lobby</button></div>`:'<p class="g-note">The host will choose rematch or lobby</p>'}</div>`;
 }
 function bindWinner(){const r=$('#gRematch');if(r)r.onclick=()=>beginGame(state.game);

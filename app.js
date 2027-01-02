@@ -12,11 +12,13 @@ async function load(){
  const s=state.settings||{};$('#cafeName').textContent=(s.cafe_name||'Mud Coffee').toUpperCase();$('#tagline').textContent=s.tagline||'';$('#offerText').textContent=s.offer_text||'';
  if(s.logo_url)$('#logoBtn').innerHTML=`<img src="${esc(s.logo_url)}" style="width:100%;height:100%;object-fit:cover;border-radius:14px">`;
  renderCats();renderMenu();renderCart();renderFeatured();
- const q=new URLSearchParams(location.search),tok=q.get('table');
- if(tok){const t=state.tables.find(x=>x.token===tok);if(t){$('#tableSelect').value=t.name;toast(`${t.name} selected`)}}
+ const q=new URLSearchParams(location.search),hq=new URLSearchParams(location.hash.replace(/^#/,''));
+ const tok=q.get('table')||hq.get('table');
+ if(tok){const t=state.tables.find(x=>x.token===tok||x.name===tok);if(t){setTable(t.name);toast(`${t.name} selected from your table QR`)}}
 }
 const catIcon=n=>/coffee|beverage|drink/i.test(n)?'☕':/pizza/i.test(n)?'🍕':/pasta/i.test(n)?'🍝':/dessert|sweet/i.test(n)?'🍰':/breakfast/i.test(n)?'🥑':/starter|snack/i.test(n)?'🍟':/main/i.test(n)?'🍽':'✦';
-function renderCats(){const names=['All',...state.categories.map(c=>c.name)];$('#cats').innerHTML=names.map(n=>{const c=n==='All'?state.dishes.filter(d=>d.published!==false).length:state.dishes.filter(d=>d.published!==false&&d.category===n).length;return `<button type="button" class="${cat===n?'active':''}" data-cat="${esc(n)}" aria-pressed="${cat===n}"><span>${n==='All'?'▦':catIcon(n)} ${n==='All'?'<span class="cat-full">All Items</span><span class="cat-short">All</span>':esc(n)}</span><small>${c}</small></button>`}).join('')}
+function dishMatches(d){const q=($('#search')?.value||'').toLowerCase(),veg=$('#vegOnly')?.checked;return d.published!==false&&(!veg||d.veg)&&(!q||`${d.name} ${d.category} ${d.description} ${d.tags}`.toLowerCase().includes(q))}
+function renderCats(){const names=['All',...state.categories.map(c=>c.name)];$('#cats').innerHTML=names.map(n=>{const c=state.dishes.filter(d=>dishMatches(d)&&(n==='All'||d.category===n)).length;return `<button type="button" class="${cat===n?'active':''}" data-cat="${esc(n)}" aria-pressed="${cat===n}"><span>${n==='All'?'▦':catIcon(n)} ${n==='All'?'<span class="cat-full">All Items</span><span class="cat-short">All</span>':esc(n)}</span><small>${c}</small></button>`}).join('')}
 function selectCat(n){cat=n;const s=$('#search');if(s&&s.value)s.value='';renderCats();renderMenu();const t=document.querySelector('#menu .catTitle')||document.getElementById('menu');if(t)t.scrollIntoView({behavior:'smooth',block:'start'})}
 function renderFeatured(){const dishes=state.dishes.filter(d=>d.published!==false);const feat=dishes.find(d=>hasModel(d))||dishes[0];const coffee=dishes.find(d=>/cappuccino|latte|coffee/i.test(d.name)&&d.photo_url)||feat;
  
@@ -42,8 +44,8 @@ function dishCard(d){const tags=String(d.tags||'').split(',').map(t=>t.trim()).f
  </div></article>`}
 function renderMenu(){
  const q=$('#search').value.toLowerCase(),veg=$('#vegOnly').checked;
- let dishes=state.dishes.filter(d=>d.published!==false&&(!veg||d.veg)&&(cat==='All'||d.category===cat)&&(!q||`${d.name} ${d.category} ${d.description} ${d.tags}`.toLowerCase().includes(q)));
- if(cat!=='All'||q){$('#menu').innerHTML=`<h2 class="catTitle">${esc(q?'Results':cat)}</h2><div class="grid">${dishes.map(dishCard).join('')||'<div class="empty">No dishes found. Try another search.</div>'}</div>`;return}
+ let dishes=state.dishes.filter(d=>dishMatches(d)&&(cat==='All'||d.category===cat));renderCats();
+ if(cat!=='All'||q){$('#menu').innerHTML=`<h2 class="catTitle">${esc(q?'Results':cat)}</h2><p class="catCount">${dishes.length} item${dishes.length===1?'':'s'}${veg?' · Veg only':''}</p><div class="grid">${dishes.map(dishCard).join('')||'<div class="empty">No dishes found. Try another search.</div>'}</div>`;return}
  const known=new Set(state.categories.map(c=>c.name));const extra=dishes.filter(d=>!known.has(d.category));
  $('#menu').innerHTML=(extra.length?`<h2 class="catTitle">Menu</h2><p class="catCount">${extra.length} items</p><div class="grid">${extra.map(dishCard).join('')}</div>`:'')+state.categories.map(c=>{const ds=dishes.filter(d=>d.category===c.name);return ds.length?`<h2 class="catTitle">${esc(c.name)}</h2><p class="catCount">${ds.length} item${ds.length>1?'s':''}</p><div class="grid">${ds.map(dishCard).join('')}</div>`:''}).join('');
 }
@@ -74,6 +76,7 @@ const qtyOf=id=>(cart.find(x=>x.dish_id==id&&!x.loyalty_free)||{}).qty||0;
 function cartSubtotal(){return cart.reduce((sum,l)=>{const d=state.dishes.find(x=>x.id==l.dish_id);return sum+(d?Number(d.price)*l.qty:0)},0)}
 function loyaltyDiscount(){return loyaltyRedeem==='mid'?Math.min(100,Math.round(cartSubtotal()*0.10)):0}
 function cartPayable(){const lines=cart.reduce((sum,l)=>{const d=state.dishes.find(x=>x.id==l.dish_id);if(!d)return sum;const price=l.loyalty_free?Math.max(0,Number(d.price)-loyaltyCap()):Number(d.price);return sum+price*l.qty},0);return Math.max(0,lines-loyaltyDiscount())}
+function setTable(name){const v=name||'';['tableSelect','tableHeader','tableMobile'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=v})}
 function renderCart(){const count=cart.reduce((s,x)=>s+x.qty,0);$('#cartCount').textContent=count;['cartBadge','bottomCartBadge'].forEach(id=>{const b=document.getElementById(id);if(b){b.textContent=count;b.classList.toggle('hidden',count===0)}});
  $('#cartItems').innerHTML=cart.map(l=>{const d=state.dishes.find(x=>x.id==l.dish_id);if(!d)return'';
   if(l.loyalty_free){const pay=Math.max(0,Number(d.price)-loyaltyCap());return `<div class="cartline free-line"><div><strong>🎁 ${esc(d.name)}</strong> <span class="free-badge">LOYALTY FREE</span><br><small class="muted">${money(d.price)} − ${money(Math.min(loyaltyCap(),Number(d.price)))} reward${pay?` · you pay ${money(pay)}`:' · you pay ₹0'}</small></div><div class="qty"><button onclick="removeFreeDish()" aria-label="Remove free dish">×</button></div></div>`}
@@ -81,14 +84,15 @@ function renderCart(){const count=cart.reduce((s,x)=>s+x.qty,0);$('#cartCount').
  const sub=cartSubtotal(),disc=loyaltyDiscount(),total=cartPayable();
  const sumEl=$('#cartSummary');if(sumEl)sumEl.innerHTML=(disc||cart.some(l=>l.loyalty_free))?`<div class="summaryrow"><span>Subtotal</span><span>${money(sub)}</span></div>${disc?`<div class="summaryrow green"><span>Loyalty 10% off</span><span>−${money(disc)}</span></div>`:''}`:'';
  $('#cartTotal').textContent=money(total);const sc=$('#stickyCart');sc.classList.toggle('hidden',count===0);$('#stickyCartText').textContent=`${count} item${count>1?'s':''} · ${money(total)}`;
- const cur=$('#tableSelect').value;$('#tableSelect').innerHTML=state.tables.map(t=>`<option value="${esc(t.name)}" data-token="${esc(t.token)}">${esc(t.name)}${t.area?` · ${esc(t.area)}`:''}</option>`).join('');if(cur)$('#tableSelect').value=cur;const th=$('#tableHeader');if(th){th.innerHTML='<option value="">Select Table</option>'+state.tables.map(t=>`<option value="${esc(t.name)}">${esc(t.name)}</option>`).join('');th.value=$('#tableSelect').value||''}const tm=$('#tableMobile');if(tm){tm.innerHTML='<option value="">Select Table</option>'+state.tables.map(t=>`<option value="${esc(t.name)}">${esc(t.name)}</option>`).join('');tm.value=$('#tableSelect').value||''}
+ const cur=$('#tableSelect').value;const validCur=state.tables.some(t=>t.name===cur)?cur:'';$('#tableSelect').innerHTML='<option value="">Select your table</option>'+state.tables.map(t=>`<option value="${esc(t.name)}" data-token="${esc(t.token||'')}">${esc(t.name)}${t.area?` · ${esc(t.area)}`:''}</option>`).join('');$('#tableSelect').value=validCur;const th=$('#tableHeader');if(th){th.innerHTML='<option value="">Select Table</option>'+state.tables.map(t=>`<option value="${esc(t.name)}">${esc(t.name)}</option>`).join('');th.value=validCur}const tm=$('#tableMobile');if(tm){tm.innerHTML='<option value="">Select Table</option>'+state.tables.map(t=>`<option value="${esc(t.name)}">${esc(t.name)}</option>`).join('');tm.value=validCur}
  renderLoyalty();renderReorder();updatePaymentSummary()}
 function closeSheets(){$$('.sheet').forEach(s=>s.classList.add('hidden'));document.body.style.overflow=''}
 $$('.sheet').forEach(sh=>sh.addEventListener('click',e=>{if(e.target===sh)closeSheets()}));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheets()});
 $$('[data-close]').forEach(b=>b.onclick=closeSheets);
 $('#search').oninput=renderMenu;$('#vegOnly').onchange=renderMenu;const openCart=()=>{$('#cartDrawer').classList.remove('hidden');document.body.style.overflow='hidden';renderCart()};$('#cartBtn').onclick=openCart;$('#stickyCart').onclick=openCart;
-const thEl=$('#tableHeader');if(thEl)thEl.onchange=()=>{if(thEl.value){$('#tableSelect').value=thEl.value;toast(thEl.value+' selected')}};
+const tsEl=$('#tableSelect');if(tsEl)tsEl.onchange=()=>setTable(tsEl.value);
+const thEl=$('#tableHeader');if(thEl)thEl.onchange=()=>{setTable(thEl.value);if(thEl.value)toast(thEl.value+' selected')};
 // ---- Loyalty + Email OTP + Takeaway ----
 let orderType='dine_in',loyaltyStatus=null,loyaltyRedeem='',verifiedPhone='',verifiedEmail='',verificationToken='',demoOtp='',otpEmail='',otpMode='',otpCooldownUntil=0,submitting=false;
 // A free-dish line saved from an earlier session has no verified reward behind it now.
@@ -283,7 +287,7 @@ async function submitOrder(extra={}){if(submitting)throw new Error('Your order i
  finally{submitting=false;['placeOrder','payUpi','payCard'].forEach(id=>{const b=document.getElementById(id);if(b)b.disabled=false})}}
 function validateCheckout(){
  if(!cart.length){toast('Your cart is empty');return false}
- if(orderType==='dine_in'&&!$('#tableSelect').value){toast('Please select your table');return false}
+ if(orderType==='dine_in'&&!$('#tableSelect').value){toast('Select your table first — so your order reaches the right table');const ts=$('#tableSelect');ts.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>ts.focus(),350);return false}
  const id=validIdentity(false);if(!id){$('#loyaltyBox').scrollIntoView({behavior:'smooth',block:'center'});return false}
  if(!verifiedPhone||!verifiedEmail||id.phone!==verifiedPhone||id.email!==verifiedEmail){
   toast('Verify your email OTP to order');
@@ -406,7 +410,7 @@ $$('[data-close-link]').forEach(x=>x.onclick=closeSheets);
 $('#mobilePlay').onclick=()=>{closeSheets();$('#playBtn').click()};
 $('#mobileShare').onclick=()=>{closeSheets();shareLink()};
 $('#mobileAdmin').onclick=()=>{closeSheets();openAdminGate()};
-const tmEl=$('#tableMobile');if(tmEl)tmEl.onchange=()=>{if(tmEl.value){$('#tableSelect').value=tmEl.value;const th2=$('#tableHeader');if(th2)th2.value=tmEl.value;toast(tmEl.value+' selected')}};
+const tmEl=$('#tableMobile');if(tmEl)tmEl.onchange=()=>{setTable(tmEl.value);if(tmEl.value)toast(tmEl.value+' selected')};
 $$('.bottomnav button').forEach(b=>b.onclick=()=>{const n=b.dataset.nav;
  if(n==='home')window.scrollTo({top:0,behavior:'smooth'});
  if(n==='search'){document.getElementById('menuSection').scrollIntoView({behavior:'smooth'});setTimeout(()=>$('#search').focus(),450)}

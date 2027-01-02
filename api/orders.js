@@ -44,6 +44,7 @@ module.exports=async(req,res)=>{
   }else if(otp_verified!==true){
     return res.status(400).json({error:'Verify your email OTP to order'});
   }
+  if(!isTakeaway&&!String(table_name||'').trim())return res.status(400).json({error:'Select your table first'});
   if(isTakeaway&&payment_status!=='paid_demo')return res.status(400).json({error:'Takeaway is online payment only'});
   if(isTakeaway){
     const pt=pickup_time?new Date(pickup_time).getTime():NaN;

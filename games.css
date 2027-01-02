@@ -36,7 +36,6 @@ canvas.g-draw{background:#fff;border:2px solid #e8d2ba;height:320px}
 .g-tnum{aspect-ratio:.85;border:1.5px solid #e8d2ba;border-radius:8px;background:#fff;font-weight:800;font-size:14px;cursor:pointer;padding:0}
 .g-tnum.mark{background:#e8590c;color:#fff}.g-tnum.blank{background:#fff8f1;border-color:transparent;cursor:default}
 .g-big{font-size:42px;font-weight:900;text-align:center;margin:14px}
-.g-coupon{border:2px dashed #e8590c;background:#fff4e6;border-radius:18px;padding:16px;text-align:center;font-weight:900;font-size:20px}
 .g-leader{width:100%;border-collapse:collapse}.g-leader td,.g-leader th{padding:10px;border-bottom:1px solid #f0ddc9;text-align:left}
 @media(max-width:520px){.g-grid{grid-template-columns:1fr 1fr}.g-game{min-height:108px;padding:13px}.g-game b{font-size:16px}canvas.g-canvas{height:340px}.g-head h2{font-size:21px}}
 /* v2 sync */
